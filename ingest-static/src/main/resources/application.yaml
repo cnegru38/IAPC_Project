@@ -24,3 +24,9 @@ spring:
       pgvector:
         initialize-schema: true
         dimensions: 768
+
+ingest:
+  static:
+    chunking:
+      chunk-size: 400
+      overlap-sentences: 1
