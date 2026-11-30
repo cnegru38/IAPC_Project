@@ -15,8 +15,8 @@ public class TextCleaner {
     private static final Pattern PRIVATE_USE = Pattern.compile("[\\uE000-\\uF8FF]");
     // "un-\nwholesome" -> "unwholesome"
     private static final Pattern HYPHEN_BREAK = Pattern.compile("(\\p{L})-\\n(\\p{Ll})");
-    // "http://x/gard\nening/y" -> one URL (next line is a single token)
-    private static final Pattern URL_BREAK = Pattern.compile("(?m)(https?://\\S+)\\n(\\S+)$");
+    // "http://x/gard\nening/y" -> one URL
+    private static final Pattern URL_BREAK = Pattern.compile("(?m)(https?://\\S+)\\n(\\S*[/?=&%#]\\S*)$");
 
     public String clean(String raw) {
         String text = raw.replace("\r\n", "\n").replace('\r', '\n').replace('\u00A0', ' ');

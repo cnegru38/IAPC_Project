@@ -37,7 +37,12 @@ class PdfCleaningTest {
     @Test
     void columnsKeepReadingOrder() {
         String t = cleaned("pdf2.pdf");
-        assertTrue(t.indexOf("lead to health") < t.indexOf("problems. High levels"));
+        int endOfLeftColumn = t.indexOf("lead to health");
+        int startOfRightColumn = t.indexOf("problems. High levels");
+
+        assertTrue(endOfLeftColumn >= 0, "left column end not found");
+        assertTrue(startOfRightColumn >= 0, "right column start not found");
+        assertTrue(endOfLeftColumn < startOfRightColumn);
     }
 
     @Test

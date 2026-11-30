@@ -69,8 +69,11 @@ public class Chunker {
     }
 
     private void addSentence(List<Sentence> sentences, JoinedPages joined, int start, int end) {
-        String text = joined.text().substring(start, end).strip();
-        if (!text.isEmpty()) sentences.add(new Sentence(text, joined.pageAt(start)));
+        String raw = joined.text().substring(start, end);
+        String text = raw.strip();
+        if (text.isEmpty()) return;
+        int firstChar = start + (raw.length() - raw.stripLeading().length());   // skip leading whitespace
+        sentences.add(new Sentence(text, joined.pageAt(firstChar)));
     }
 
     // 3. go through the sentences from the top, filling one chunk at a time
