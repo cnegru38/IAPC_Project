@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -55,5 +56,9 @@ public class IngestionService {
         vectorStore.add(documents);
         registry.save(docId, VERSION, checksum, pdf.getFileName().toString());
         return new IngestResult(IngestStatus.INGESTED, documents.size());
+    }
+
+    public List<Map<String, Object>> chunksOf(String fileName) {
+        return registry.findChunks(factory.docId(Path.of(fileName)));
     }
 }

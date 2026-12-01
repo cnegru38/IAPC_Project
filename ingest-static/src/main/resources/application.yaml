@@ -14,12 +14,10 @@ spring:
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
   ai:
+    model:
+      chat: none
     ollama:
       base-url: http://localhost:11434
-      chat:
-        options:
-          model: llama3.2
-          temperature: 0.7
       embedding:
         options:
           model: nomic-embed-text
@@ -30,6 +28,7 @@ spring:
 
 ingest:
   static:
+    files-dir: src/main/resources/edupulse/files
     chunking:
       chunk-size: 400
       overlap-sentences: 1

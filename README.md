@@ -12,10 +12,33 @@ MILESTONES:
 * 21.11.2026 - Cosmin - finalized base project architecture (ingest-static, ingest-dynamic, retrieval-post, retrieval-pre)
 * 22.11.2026 - Ingrid - story 3 task1+task2
 * 30.11.2026 - Cosmin - STORY 1, TASK 1: added PDF ingestion logic, text cleaner to handle *discovered* issues, chunking properties, chunk filling logic with overlap. PDFs are ingested, chunks carry metadata schema.
-* 01.12.2026 - Cosmin - STORY 1, TASK 1, added chunks to vector store + re-running file creates no duplicates + skip check (chunks aren't re-embedded) ← last one's optional but it saves time
+* 01.12.2026 - Cosmin - STORY 1, TASK 1: added chunks to vector store + re-running file creates no duplicates + skip check (chunks aren't re-embedded) ← last one's optional but it saves time
+* 01.12.2026 - Cosmin - STORY 1, TASK 1: added ingestion controller with GET and POST endpoints, unit tests no longer alter database directly, 20 chunk test passes
+
+INGEST-STATIC - PIPELINE:
+PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - I found better results with the former)
+→ Chunker (sentence-aware, overlap) → ChunkDocumentFactory (mapping chunks to metadata)
+→ VectorStore Spring AI bean (adding mapped chunks to vector_store) → DocumentRegistry
+
+INGEST-STATIC - ENDPOINTS:
+`POST /api/ingest` → ingests every PDF in the files folder
+`POST /api/ingest/{fileName}` → ingests one PDF 
+`GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested
+
+INGEST-STATIC - CHUNK METADATA:
+`doc_id` = file name without extension (pdf1.pdf turns to pdf1)
+`version` = document version (currently 1 for everything)
+`source` = original PDF filename
+`page` = page where the chunk's first sentence starts
+`chunk_index` = chunk's position in the document
+`checksum` = SHA-256 of the PDF file
+
+INGEST-STATIC - KNOWN LIMITATIONS:
+- original line wraps inside a sentence are kept, so some chunks look choppy
+- table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
+- PDFs that are scanned images (no text layer) are not supported.
 
 TODO:
-* Ingest PDFs 2 and 3
-* New controller for Ollama
-* 20 manual chunk check
-* Add Docker component for ingest-static (after task 1 is done)
+* Add Docker component for ingest-static
+* Story 1, Task 2
+* Story 2, Tasks 1+2

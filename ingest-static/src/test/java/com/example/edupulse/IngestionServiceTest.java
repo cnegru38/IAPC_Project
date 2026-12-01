@@ -1,80 +1,63 @@
 package com.example.edupulse;
 
+import com.example.edupulse.rag.config.data.ChunkingProperties;
 import com.example.edupulse.rag.config.data.IngestResult;
 import com.example.edupulse.rag.config.data.IngestStatus;
-import com.example.edupulse.rag.config.service.IngestionService;
-import org.junit.jupiter.api.BeforeEach;
+import com.example.edupulse.rag.config.service.*;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.ai.vectorstore.VectorStore;
 
 import java.nio.file.Path;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
-// NOTE: these tests require a valid connection to the edupulse database to run
-// make sure the docker engine is running before running these
-
-@SpringBootTest
 class IngestionServiceTest {
-
-    @Autowired IngestionService service;
-    @Autowired JdbcTemplate jdbc;
 
     private static final Path PDF = Path.of("src/main/resources/edupulse/files/pdf1.pdf");
 
-    @BeforeEach
-    void clean() {
-        jdbc.update("DELETE FROM vector_store WHERE metadata->>'doc_id' = 'pdf1'");
-        jdbc.update("DELETE FROM documents WHERE doc_id = 'pdf1'");
-    }
+    private final VectorStore vectorStore = mock(VectorStore.class);
+    private final DocumentRegistry registry = mock(DocumentRegistry.class);
+    private final ChunkDocumentFactory factory = new ChunkDocumentFactory();
 
-    private int storedChunks() {
-        return jdbc.queryForObject(
-                "SELECT count(*) FROM vector_store WHERE metadata->>'doc_id' = 'pdf1'",
-                Integer.class);
+    private final IngestionService service = new IngestionService(
+            new PdfExtractor(), new TextCleaner(),
+            new Chunker(new ChunkingProperties(400, 1)),
+            factory, vectorStore, registry);
+
+    @Test
+    void firstIngestStoresChunksAndRecordsDocument() throws Exception {
+        when(registry.findChecksum("pdf1")).thenReturn(Optional.empty());
+
+        IngestResult result = service.ingest(PDF);
+
+        assertEquals(IngestStatus.INGESTED, result.status());
+        assertTrue(result.chunks() > 0);
+        verify(vectorStore).add(anyList());
+        verify(registry).save("pdf1", 1, factory.checksum(PDF), "pdf1.pdf");
     }
 
     @Test
-    void firstIngestStoresChunks() {
-        IngestResult r = service.ingest(PDF);
-        assertEquals(IngestStatus.INGESTED, r.status());
-        assertTrue(r.chunks() > 0);
-        assertEquals(r.chunks(), storedChunks());
-    }
+    void unchangedFileIsSkippedWithoutEmbedding() throws Exception {
+        when(registry.findChecksum("pdf1")).thenReturn(Optional.of(factory.checksum(PDF)));
 
-    @Test
-    void secondIngestIsSkipped() {
-        service.ingest(PDF);
-        int before = storedChunks();
+        IngestResult result = service.ingest(PDF);
 
-        IngestResult r = service.ingest(PDF);
-
-        assertEquals(IngestStatus.SKIPPED_UNCHANGED, r.status());
-        assertEquals(before, storedChunks());
-    }
-
-    @Test
-    void lostRegistryRowStillCreatesNoDuplicates() {
-        service.ingest(PDF);
-        int before = storedChunks();
-        jdbc.update("DELETE FROM documents WHERE doc_id = 'pdf1'");
-
-        service.ingest(PDF);
-
-        assertEquals(before, storedChunks());
+        assertEquals(IngestStatus.SKIPPED_UNCHANGED, result.status());
+        verify(vectorStore, never()).add(anyList());
+        verify(registry, never()).save(any(), anyInt(), any(), any());
     }
 
     @Test
     void changedFileIsRejectedAndStoresNothing() {
-        jdbc.update("INSERT INTO documents (doc_id, version, checksum, source) "
-                + "VALUES ('pdf1', 1, 'old-checksum', 'pdf1.pdf')");
+        when(registry.findChecksum("pdf1")).thenReturn(Optional.of("old-checksum"));
 
-        IngestResult r = service.ingest(PDF);
+        IngestResult result = service.ingest(PDF);
 
-        assertEquals(IngestStatus.REJECTED_CHANGED, r.status());
-        assertEquals(0, storedChunks());
+        assertEquals(IngestStatus.REJECTED_CHANGED, result.status());
+        verify(vectorStore, never()).add(anyList());
+        verify(registry, never()).save(any(), anyInt(), any(), any());
     }
 }
