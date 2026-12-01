@@ -76,3 +76,7 @@ then you can run the apps from intellij
 
 to turn the containers back on:
 docker compose up -d
+
+-- CHECKING VECTOR STORE DATABASE --
+with docker engine running, run the IngestionServiceTest, then the queries in debug.sql. (one at a time is neater)
+(ingesting PDF functionality will be moved to a separate controller but for now it's done via test)

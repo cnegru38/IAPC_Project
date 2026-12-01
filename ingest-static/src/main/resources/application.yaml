@@ -2,6 +2,9 @@ server:
   port: 8081
 
 spring:
+  sql:
+    init:
+      mode: always
   application:
     name: ingest-static
   config:
@@ -30,3 +33,19 @@ ingest:
     chunking:
       chunk-size: 400
       overlap-sentences: 1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health        # only health, nothing else
+  endpoint:
+    health:
+      show-details: never
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
