@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -56,7 +57,7 @@ public class IngestionController {
     public Map<String, IngestResult> ingestAll() throws IOException {
         Map<String, IngestResult> results = new LinkedHashMap<>();
         try (Stream<Path> files = Files.list(filesDir)) {
-            files.filter(f -> f.getFileName().toString().endsWith(".pdf"))
+            files.filter(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf"))
                     .sorted()
                     .forEach(f -> results.put(f.getFileName().toString(), service.ingest(f)));
         }

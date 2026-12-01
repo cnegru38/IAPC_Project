@@ -31,7 +31,7 @@ to ingest a pdf
 in git bash - from root, while ingest-static is running:
 curl -X POST http://localhost:8081/api/ingest/{your_pdf}.pdf
 or:
-curl -X POST http://localhost:8081/api/ingest/ <- ingests all non-ingested pdfs from resources
+curl -X POST http://localhost:8081/api/ingest <- ingests all non-ingested pdfs from resources
 
 then, to see how the pdf was split into chunks:
 curl http://localhost:8081/api/ingest/pdf1.pdf

@@ -37,6 +37,7 @@ INGEST-STATIC - KNOWN LIMITATIONS:
 - original line wraps inside a sentence are kept, so some chunks look choppy
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
+- no authentication: the endpoints are meant for local use only
 
 TODO:
 * Add Docker component for ingest-static
