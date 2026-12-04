@@ -18,21 +18,28 @@
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added ingestion controller with GET and POST endpoints, unit tests no longer alter database directly, 20 chunk test passes
 * 04.12.2026 - Cosmin - STORY 1: added Docker container to ingest-static, finalized task 2
 
+## INGEST-STATIC - CONFIGURATIONS:
+Chunk size: 400
+Overlap: 1
+Embedding model: ollama nomic-embed-text
+
 ## INGEST-STATIC - PIPELINE:
 PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - I found better results with the former)
+→ TextCleaner (bullets, hyphenation, split URLs)
 → Chunker (sentence-aware, overlap) → ChunkDocumentFactory (mapping chunks to metadata)
 → VectorStore Spring AI bean (adding mapped chunks to vector_store) → DocumentRegistry
 
-## INGEST-STATIC - ENDPOINTS:
+## INGEST-STATIC - ENDPOINTS (require API key):
 `POST /api/ingest` → ingests every PDF in the files folder: new files are added, changed files replace their previous version, and unchanged files are skipped
 `POST /api/ingest/{fileName}` → ingests one PDF 
 `GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested
+Errors: 401 missing/wrong key, 404 unknown file, 409 file name conflicts with the registered source of that `doc_id`
 
 ## INGEST-STATIC - STATUSES:
-`INGESTED` -> new file: chunks embedded and stored after request
+`INGESTED` -> new file: chunks embedded and stored
 `UPDATED` -> already processed file with changes; old chunks replaced atomically
 `SKIPPED_UNCHANGED` -> already processed file with no changes; skipped
-`FAILED` -> per-file processing exception caught during bulk ingestion (missing / non-ingested PDFs)
+`FAILED` -> only in the bulk response: this file threw an exception; its previous version (if any) is kept
 
 ## INGEST-STATIC - CHUNK METADATA:
 `doc_id` = file name without extension (pdf1.pdf turns to pdf1)
@@ -49,6 +56,7 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 
 ## OTHER KNOWN LIMITATIONS:
 - no registration authentication, Eureka and the internal network are trusted
+- one shared key covers all endpoints; there is no separate read-only credential
 
 ## TODO:
 * Story 2, Tasks 1+2
