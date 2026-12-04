@@ -46,4 +46,9 @@ public class DocumentRegistry {
                 source = EXCLUDED.source, ingested_at = now()
             """, docId, version, checksum, source);
     }
+
+    /** Held until the current transaction ends. Requests for the same doc_id run one at a time. */
+    public void lock(String docId) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> { }, docId);
+    }
 }

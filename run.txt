@@ -26,12 +26,12 @@ docker exec -it pgvector psql -U edupulse -d edupulse -c "\dt"
 
 to ingest a pdf
 in git bash - from root, while docker engine is running:
-curl -X POST http://localhost:8081/api/ingest/{your_pdf}.pdf
+curl -X POST http://localhost:8080/api/ingest/{your_pdf}.pdf
 or:
-curl -X POST http://localhost:8081/api/ingest <- ingests all non-ingested pdfs from resources
+curl -X POST http://localhost:8080/api/ingest <- ingests all non-ingested pdfs from resources
 
 then, to see how the pdf was split into chunks:
-curl http://localhost:8081/api/ingest/{your_pdf}.pdf
+curl http://localhost:8080/api/ingest/{your_pdf}.pdf
 
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway

@@ -94,4 +94,15 @@ class IngestionServiceTest {
                 .toList();
         assertEquals(expectedIndexes, indexes);
     }
+
+    @Test
+    void documentIsLockedBeforeChecksumIsRead() {
+        when(registry.findChecksum("pdf1")).thenReturn(Optional.empty());
+
+        service.ingest(PDF);
+
+        InOrder order = inOrder(registry);
+        order.verify(registry).lock("pdf1");
+        order.verify(registry).findChecksum("pdf1");
+    }
 }

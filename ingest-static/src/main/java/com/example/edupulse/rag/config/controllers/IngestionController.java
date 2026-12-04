@@ -69,7 +69,9 @@ public class IngestionController {
 
     private Path resolve(String fileName) {
         Path pdf = filesDir.resolve(fileName).normalize();
-        if (!filesDir.normalize().equals(pdf.getParent()) || !Files.isRegularFile(pdf)) {
+        if (!fileName.endsWith(".pdf")
+                || !filesDir.normalize().equals(pdf.getParent())
+                || !Files.isRegularFile(pdf)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such file: " + fileName);
         }
         return pdf;

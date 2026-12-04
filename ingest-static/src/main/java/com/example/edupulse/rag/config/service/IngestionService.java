@@ -40,6 +40,7 @@ public class IngestionService {
     @Transactional(rollbackFor = Exception.class)
     public IngestResult ingest(Path pdf) {
         String docId = factory.docId(pdf);
+        registry.lock(docId);
         String checksum = factory.checksum(pdf);
 
         Optional<String> known = registry.findChecksum(docId);
