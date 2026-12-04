@@ -42,17 +42,13 @@ public class IngestionController {
         return chunks;
     }
 
-    /** POST /api/ingest/pdf1.pdf */
+    /** POST /api/ingest/pdf1.pdf : ingest one singular PDF */
     @PostMapping("/{fileName}")
-    public ResponseEntity<IngestResult> ingestOne(@PathVariable String fileName) {
-        IngestResult result = service.ingest(resolve(fileName));
-        HttpStatus status = result.status() == IngestStatus.REJECTED_CHANGED
-                ? HttpStatus.CONFLICT
-                : HttpStatus.OK;
-        return ResponseEntity.status(status).body(result);
+    public IngestResult ingestOne(@PathVariable String fileName) {
+        return service.ingest(resolve(fileName));
     }
 
-    /** POST /api/ingest : every PDF in the files folder */
+    /** POST /api/ingest : ingest every PDF in the files folder */
     @PostMapping
     public Map<String, IngestResult> ingestAll() throws IOException {
         Map<String, IngestResult> results = new LinkedHashMap<>();
@@ -62,6 +58,13 @@ public class IngestionController {
                     .forEach(f -> results.put(f.getFileName().toString(), service.ingest(f)));
         }
         return results;
+    }
+
+    /** GET /api/ingest/pdf1.pdf/checksum */
+    // this endpoint exists for debugging purposes: curl http://localhost:8080/api/ingest/{your_pdf}.pdf/checksum if you want to see a PDF file's checksum
+    @GetMapping("/{fileName}/checksum")
+    public Map<String, String> checksum(@PathVariable String fileName) {
+        return service.checksums(resolve(fileName));
     }
 
     private Path resolve(String fileName) {
