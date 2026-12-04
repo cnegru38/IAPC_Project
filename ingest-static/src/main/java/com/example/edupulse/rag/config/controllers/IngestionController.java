@@ -42,7 +42,9 @@ public class IngestionController {
 
     /** GET /api/ingest/pdf1.pdf : the stored chunks of one file */
     @GetMapping("/{fileName}")
-    public List<Map<String, Object>> chunks(@PathVariable String fileName) {
+    public List<Map<String, Object>> chunks(@PathVariable String fileName,
+                                            @RequestHeader(value = "X-Api-Key", required = false) String key) {
+        requireKey(key);
         List<Map<String, Object>> chunks = service.chunksOf(fileName);
         if (chunks.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Not ingested: " + fileName);

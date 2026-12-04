@@ -24,7 +24,7 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 → VectorStore Spring AI bean (adding mapped chunks to vector_store) → DocumentRegistry
 
 ## INGEST-STATIC - ENDPOINTS:
-`POST /api/ingest` → ingests every PDF in the files folder and replaces changed ones
+`POST /api/ingest` → ingests every PDF in the files folder: new files are added, changed files replace their previous version, and unchanged files are skipped
 `POST /api/ingest/{fileName}` → ingests one PDF 
 `GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested
 
@@ -32,7 +32,7 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 `INGESTED` -> new file: chunks embedded and stored after request
 `UPDATED` -> already processed file with changes; old chunks replaced atomically
 `SKIPPED_UNCHANGED` -> already processed file with no changes; skipped
-`FAILED` -> missing / non-ingested PDFs
+`FAILED` -> per-file processing exception caught during bulk ingestion (missing / non-ingested PDFs)
 
 ## INGEST-STATIC - CHUNK METADATA:
 `doc_id` = file name without extension (pdf1.pdf turns to pdf1)
@@ -46,6 +46,9 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 - original line wraps inside a sentence are kept, so some chunks look choppy
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
+
+## OTHER KNOWN LIMITATIONS:
+- no registration authentication, Eureka and the internal network are trusted
 
 ## TODO:
 * Story 2, Tasks 1+2

@@ -31,7 +31,7 @@ or:
 curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest <- ingests all non-ingested pdfs from resources
 
 then, to see how the pdf was split into chunks:
-curl http://localhost:8080/api/ingest/{your_pdf}.pdf
+curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
