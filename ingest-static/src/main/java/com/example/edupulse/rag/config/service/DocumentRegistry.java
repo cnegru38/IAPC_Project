@@ -33,8 +33,27 @@ public class DocumentRegistry {
             """, docId);
     }
 
+    public void deleteChunks(String docId) {
+        jdbc.update("DELETE FROM vector_store WHERE metadata->>'doc_id' = ?", docId);
+    }
+
     public void save(String docId, int version, String checksum, String source) {
-        jdbc.update("INSERT INTO documents (doc_id, version, checksum, source) VALUES (?, ?, ?, ?)",
-                docId, version, checksum, source);
+        jdbc.update("""
+            INSERT INTO documents (doc_id, version, checksum, source)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT (doc_id) DO UPDATE
+            SET version = EXCLUDED.version, checksum = EXCLUDED.checksum,
+                source = EXCLUDED.source, ingested_at = now()
+            """, docId, version, checksum, source);
+    }
+
+    /** Held until the current transaction ends. Requests for the same doc_id run one at a time. */
+    public void lock(String docId) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> { }, docId);
+    }
+
+    public Optional<String> findSource(String docId) {
+        return jdbc.queryForList("SELECT source FROM documents WHERE doc_id = ?", String.class, docId)
+                .stream().findFirst();
     }
 }

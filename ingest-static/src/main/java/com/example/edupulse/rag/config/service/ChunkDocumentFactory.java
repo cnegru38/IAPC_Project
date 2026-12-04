@@ -27,12 +27,10 @@ public class ChunkDocumentFactory {
     }
 
     /** SHA-256 of the file bytes, as lowercase hex. */
-    public String checksum(Path pdf) {
+    public String checksum(byte[] pdf) {
         try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(pdf));
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(pdf);
             return HexFormat.of().formatHex(hash);
-        } catch (IOException e) {
-            throw new PdfReadException("Cannot read PDF for checksum: " + pdf, e);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

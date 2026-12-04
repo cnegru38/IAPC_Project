@@ -9,10 +9,10 @@ spring:
       server:
         webflux:
           routes:
-            - id: edupulse
-              uri: http://localhost:8081
+            - id: ingest-static
+              uri: lb://ingest-static
               predicates:
-                - Path=/api/**
+                - Path=/api/ingest/**
 
 eureka:
   client:

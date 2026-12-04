@@ -1,4 +1,6 @@
-REQUIREMENTS:
+# EduPulse - RAG Application (for IAPC)
+
+## REQUIREMENTS:
 * Ollama version 0.40.16
 * Docker Desktop with "Open Source Management Tool for PostgreSQL"
 * Git + Git Bash
@@ -7,25 +9,32 @@ REQUIREMENTS:
 * Maven
 * PostgreSQL drivers for IntelliJ (optional)
 
-MILESTONES:
+## MILESTONES:
 * 20.11.2026 - Cosmin - configured base architecture (api gateway, eureka server)
 * 21.11.2026 - Cosmin - finalized base project architecture (ingest-static, ingest-dynamic, retrieval-post, retrieval-pre)
 * 22.11.2026 - Ingrid - story 3 task1+task2
 * 30.11.2026 - Cosmin - STORY 1, TASK 1: added PDF ingestion logic, text cleaner to handle *discovered* issues, chunking properties, chunk filling logic with overlap. PDFs are ingested, chunks carry metadata schema.
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added chunks to vector store + re-running file creates no duplicates + skip check (chunks aren't re-embedded) ← last one's optional but it saves time
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added ingestion controller with GET and POST endpoints, unit tests no longer alter database directly, 20 chunk test passes
+* 04.12.2026 - Cosmin - STORY 1: added Docker container to ingest-static, finalized task 2
 
-INGEST-STATIC - PIPELINE:
+## INGEST-STATIC - PIPELINE:
 PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - I found better results with the former)
 → Chunker (sentence-aware, overlap) → ChunkDocumentFactory (mapping chunks to metadata)
 → VectorStore Spring AI bean (adding mapped chunks to vector_store) → DocumentRegistry
 
-INGEST-STATIC - ENDPOINTS:
-`POST /api/ingest` → ingests every PDF in the files folder
+## INGEST-STATIC - ENDPOINTS:
+`POST /api/ingest` → ingests every PDF in the files folder: new files are added, changed files replace their previous version, and unchanged files are skipped
 `POST /api/ingest/{fileName}` → ingests one PDF 
 `GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested
 
-INGEST-STATIC - CHUNK METADATA:
+## INGEST-STATIC - STATUSES:
+`INGESTED` -> new file: chunks embedded and stored after request
+`UPDATED` -> already processed file with changes; old chunks replaced atomically
+`SKIPPED_UNCHANGED` -> already processed file with no changes; skipped
+`FAILED` -> per-file processing exception caught during bulk ingestion (missing / non-ingested PDFs)
+
+## INGEST-STATIC - CHUNK METADATA:
 `doc_id` = file name without extension (pdf1.pdf turns to pdf1)
 `version` = document version (currently 1 for everything)
 `source` = original PDF filename
@@ -33,13 +42,13 @@ INGEST-STATIC - CHUNK METADATA:
 `chunk_index` = chunk's position in the document
 `checksum` = SHA-256 of the PDF file
 
-INGEST-STATIC - KNOWN LIMITATIONS:
+## INGEST-STATIC - KNOWN LIMITATIONS:
 - original line wraps inside a sentence are kept, so some chunks look choppy
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
-- no authentication: the endpoints are meant for local use only
 
-TODO:
-* Add Docker component for ingest-static
-* Story 1, Task 2
+## OTHER KNOWN LIMITATIONS:
+- no registration authentication, Eureka and the internal network are trusted
+
+## TODO:
 * Story 2, Tasks 1+2

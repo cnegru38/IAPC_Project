@@ -8,6 +8,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,9 +17,17 @@ import java.util.List;
 public class PdfExtractor {
 
     public List<PdfPage> extract(Path pdf) {
-        try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
+        try {
+            return extract(Files.readAllBytes(pdf));
+        } catch (IOException e) {
+            throw new PdfReadException("Cannot read " + pdf.getFileName(), e);
+        }
+    }
+
+    public List<PdfPage> extract(byte[] bytes) {
+        try (PDDocument document = Loader.loadPDF(bytes)) {
             PDFTextStripper stripper = new PDFTextStripper();
-            stripper.setSortByPosition(false);   // content order: columns and table rows come out right
+            stripper.setSortByPosition(false);
             stripper.setLineSeparator("\n");
 
             List<PdfPage> pages = new ArrayList<>();
@@ -29,7 +38,7 @@ public class PdfExtractor {
             }
             return pages;
         } catch (IOException e) {
-            throw new PdfReadException("Cannot read PDF: " + pdf, e);
+            throw new PdfReadException("Cannot read PDF", e);
         }
     }
 }

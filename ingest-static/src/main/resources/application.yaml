@@ -29,6 +29,7 @@ spring:
 ingest:
   static:
     files-dir: src/main/resources/edupulse/files
+    api-key: ${INGEST_API_KEY}
     chunking:
       chunk-size: 400
       overlap-sentences: 1

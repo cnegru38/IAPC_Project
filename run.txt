@@ -12,7 +12,7 @@ do not rename the file!
 
 it's gitignored as per project rule "No secrets in the repository, and configuration is documented."
 
-to create database:
+to create database and docker components:
 in git bash (from root):
 docker compose up -d --build
 
@@ -21,26 +21,22 @@ docker compose ps
 
 and everything should say "Healthy"
 
-then run EdupulseApplication from ingest-static, which will create the "documents" database automatically from schema.sql
-(from intellij or ./mvnw spring-boot:run from ingest-static in git bash)
-
-to test if database exists (in git bash - from root):
+to test if vector store database exists (in git bash - from root):
 docker exec -it pgvector psql -U edupulse -d edupulse -c "\dt"
 
 to ingest a pdf
-in git bash - from root, while ingest-static is running:
-curl -X POST http://localhost:8081/api/ingest/{your_pdf}.pdf
+in git bash - from root, while docker engine is running:
+curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 or:
-curl -X POST http://localhost:8081/api/ingest <- ingests all non-ingested pdfs from resources
+curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest <- ingests all non-ingested pdfs from resources
 
 then, to see how the pdf was split into chunks:
-curl http://localhost:8081/api/ingest/pdf1.pdf
+curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
-http://localhost:8761/ - should list "API_GATEWAY" as an instance currently registered with eureka (also "INGEST-STATIC" if the app is running)
-if EdupulseApplication is not running it should say ingest-static is down; this is because ingest-static does not have a Docker container yet, it will go up when you start the app manually
-if nothing appears just keep refreshing until "API_GATEWAY" shows up, it takes a few minutes
+http://localhost:8761/ - should list "API_GATEWAY" and "INGEST_STATIC" as instances currently registered with eureka
+if nothing (or just ingest-static) appears just keep refreshing until all containers show up, it takes a few minutes
 
 NOTE: if you get this warning:
 "EMERGENCY! EUREKA MAY BE INCORRECTLY CLAIMING INSTANCES ARE UP WHEN THEY'RE NOT.
@@ -60,19 +56,22 @@ you can also run the second query if you want to see the size of each chunk and 
 
 note: running from intellij (VERY optional)
 
-apps that use the database (edupulse, the story services) need the pgvector container running, so docker must be up.
-HOWEVER - each service runs either in docker or in intellij, never both.
-this means if the docker containers for eureka-server or api-gateway are up, they will fail to build from intellij.
-before starting one from intellij, you have to stop their containers manually.
+since each service has a docker container attached to it, running the application only requires docker engine to be up and running, you do not have to manually run anything from intellij.
+HOWEVER, if you do want to run the applications manually, note this:
+each service runs *either* in docker or in intellij, never both.
+
+this means if the docker containers for any of the services are up, they will fail to build from intellij.
+before starting one from intellij, you have to stop their respective container manually.
 in git bash:
 docker compose stop eureka-server
 docker compose stop api-gateway
+docker compose stop ingest-static
 
 then you can run the apps from intellij
 
 to turn the containers back on:
-docker compose up -d
+docker compose up -d --build
 
-in case you ever want to delete and recreate the database for testing:
+in case you ever want to delete and recreate the database and docker components for testing:
 docker compose down -v
-then follow the steps above to recreate the database
+then follow the steps above to recreate them
