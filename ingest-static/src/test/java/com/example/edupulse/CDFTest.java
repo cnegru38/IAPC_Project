@@ -10,6 +10,7 @@ import com.example.edupulse.rag.config.service.TextCleaner;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
@@ -35,19 +36,19 @@ class CDFTest {
     }
 
     @Test
-    void checksumIsStableAndFileSpecific() {
-        String a1 = factory.checksum(DIR.resolve("pdf1.pdf"));
-        String a2 = factory.checksum(DIR.resolve("pdf1.pdf"));
-        String b = factory.checksum(DIR.resolve("pdf2.pdf"));
+    void checksumIsStableAndFileSpecific() throws Exception {
+        String a1 = factory.checksum(Files.readAllBytes(DIR.resolve("pdf1.pdf")));
+        String a2 = factory.checksum(Files.readAllBytes(DIR.resolve("pdf1.pdf")));
+        String b = factory.checksum(Files.readAllBytes(DIR.resolve("pdf2.pdf")));
         assertEquals(64, a1.length());
         assertEquals(a1, a2);
         assertNotEquals(a1, b);
     }
 
     @Test
-    void everyChunkCarriesTheFullMetadataSchema() {
+    void everyChunkCarriesTheFullMetadataSchema() throws Exception {
         Path pdf = DIR.resolve("pdf3.pdf");
-        String checksum = factory.checksum(pdf);
+        String checksum = factory.checksum(Files.readAllBytes(pdf));
         List<Chunk> chunks = chunksOf(pdf);
         List<Document> docs = factory.toDocuments(pdf, 1, checksum, chunks);
 
@@ -65,10 +66,10 @@ class CDFTest {
     }
 
     @Test
-    void chunkIdsAreUniqueDeterministicAndVersionAware() {
+    void chunkIdsAreUniqueDeterministicAndVersionAware() throws Exception {
         Path pdf = DIR.resolve("pdf1.pdf");
         List<Chunk> chunks = chunksOf(pdf);
-        String checksum = factory.checksum(pdf);
+        String checksum = factory.checksum(Files.readAllBytes(pdf));
 
         List<Document> first = factory.toDocuments(pdf, 1, checksum, chunks);
         List<Document> again = factory.toDocuments(pdf, 1, checksum, chunks);

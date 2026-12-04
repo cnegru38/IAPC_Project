@@ -32,6 +32,7 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 `INGESTED` -> new file: chunks embedded and stored after request
 `UPDATED` -> already processed file with changes; old chunks replaced atomically
 `SKIPPED_UNCHANGED` -> already processed file with no changes; skipped
+`FAILED` -> missing / non-ingested PDFs
 
 ## INGEST-STATIC - CHUNK METADATA:
 `doc_id` = file name without extension (pdf1.pdf turns to pdf1)

@@ -26,9 +26,9 @@ docker exec -it pgvector psql -U edupulse -d edupulse -c "\dt"
 
 to ingest a pdf
 in git bash - from root, while docker engine is running:
-curl -X "X-Api-Key: (the api key from .env)" POST http://localhost:8080/api/ingest/{your_pdf}.pdf
+curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 or:
-curl -X "X-Api-Key: (the api key from .env)" POST http://localhost:8080/api/ingest <- ingests all non-ingested pdfs from resources
+curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest <- ingests all non-ingested pdfs from resources
 
 then, to see how the pdf was split into chunks:
 curl http://localhost:8080/api/ingest/{your_pdf}.pdf

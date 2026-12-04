@@ -51,4 +51,9 @@ public class DocumentRegistry {
     public void lock(String docId) {
         jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> { }, docId);
     }
+
+    public Optional<String> findSource(String docId) {
+        return jdbc.queryForList("SELECT source FROM documents WHERE doc_id = ?", String.class, docId)
+                .stream().findFirst();
+    }
 }

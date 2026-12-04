@@ -73,7 +73,7 @@ services:
         SPRING_AI_OLLAMA_BASE_URL: http://host.docker.internal:11434
         EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
         INGEST_STATIC_FILES_DIR: /data/files
-        INGEST_API_KEY: ${INGEST_API_KEY}
+        INGEST_API_KEY: ${INGEST_API_KEY:?set INGEST_API_KEY in .env}
     volumes:
         - ./ingest-static/src/main/resources/edupulse/files:/data/files:ro
     extra_hosts:

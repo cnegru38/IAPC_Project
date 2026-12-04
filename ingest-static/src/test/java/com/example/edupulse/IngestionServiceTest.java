@@ -3,6 +3,7 @@ package com.example.edupulse;
 import com.example.edupulse.rag.config.data.ChunkingProperties;
 import com.example.edupulse.rag.config.data.IngestResult;
 import com.example.edupulse.rag.config.data.IngestStatus;
+import com.example.edupulse.rag.config.exception.DocumentConflictException;
 import com.example.edupulse.rag.config.exception.PdfReadException;
 import com.example.edupulse.rag.config.service.*;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.mockito.InOrder;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -43,12 +45,12 @@ class IngestionServiceTest {
         assertEquals(IngestStatus.INGESTED, result.status());
         assertTrue(result.chunks() > 0);
         verify(vectorStore).add(anyList());
-        verify(registry).save("pdf1", 1, factory.checksum(PDF), "pdf1.pdf");
+        verify(registry).save("pdf1", 1, factory.checksum(Files.readAllBytes(PDF)), "pdf1.pdf");
     }
 
     @Test
     void unchangedFileIsSkippedWithoutEmbedding() throws Exception {
-        when(registry.findChecksum("pdf1")).thenReturn(Optional.of(factory.checksum(PDF)));
+        when(registry.findChecksum("pdf1")).thenReturn(Optional.of(factory.checksum(Files.readAllBytes(PDF))));
 
         IngestResult result = service.ingest(PDF);
 
@@ -117,5 +119,13 @@ class IngestionServiceTest {
         assertThrows(PdfReadException.class, () -> svc.ingest(PDF));
         verify(registry, never()).deleteChunks(any());
         verify(vectorStore, never()).add(anyList());
+    }
+
+    @Test
+    void fileWithSameStemButOtherSourceIsRejected() {
+        when(registry.findSource("pdf1")).thenReturn(Optional.of("pdf1.PDF"));
+
+        assertThrows(DocumentConflictException.class, () -> service.ingest(PDF));
+        verify(registry, never()).deleteChunks(any());
     }
 }

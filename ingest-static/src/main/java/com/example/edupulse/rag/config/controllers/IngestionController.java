@@ -32,6 +32,9 @@ public class IngestionController {
     public IngestionController(IngestionService service,
                                @Value("${ingest.static.files-dir}") Path filesDir,
                                @Value("${ingest.static.api-key}") String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("ingest.static.api-key must not be empty");
+        }
         this.service = service;
         this.filesDir = filesDir;
         this.apiKey = apiKey.getBytes(StandardCharsets.UTF_8);
@@ -55,7 +58,7 @@ public class IngestionController {
         return service.ingest(resolve(fileName));
     }
 
-    /** POST /api/ingest : ingest every PDF in the files folder */
+    /** POST /api/ingest : ingest every PDF in the files folder; new files are added, changed ones replaced */
     @PostMapping
     public Map<String, IngestResult> ingestAll(
             @RequestHeader(value = "X-Api-Key", required = false) String key) throws IOException {
@@ -64,14 +67,21 @@ public class IngestionController {
         try (Stream<Path> files = Files.list(filesDir)) {
             files.filter(f -> f.getFileName().toString().endsWith(".pdf"))
                     .sorted()
-                    .forEach(f -> results.put(f.getFileName().toString(), service.ingest(f)));
+                    .forEach(f -> {
+                        String name = f.getFileName().toString();
+                        try {
+                            results.put(name, service.ingest(f));
+                        } catch (RuntimeException e) {
+                            results.put(name, new IngestResult(IngestStatus.FAILED, 0));
+                        }
+                    });
         }
         return results;
     }
 
     private void requireKey(String provided) {
-        byte[] given = provided == null ? new byte[0] : provided.getBytes(StandardCharsets.UTF_8);
-        if (!MessageDigest.isEqual(apiKey, given)) {
+        if (provided == null || provided.isBlank()
+                || !MessageDigest.isEqual(apiKey, provided.getBytes(StandardCharsets.UTF_8))) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or wrong X-Api-Key");
         }
     }
