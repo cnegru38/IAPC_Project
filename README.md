@@ -24,7 +24,7 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 → VectorStore Spring AI bean (adding mapped chunks to vector_store) → DocumentRegistry
 
 ## INGEST-STATIC - ENDPOINTS:
-`POST /api/ingest` → ingests every PDF in the files folder
+`POST /api/ingest` → ingests every PDF in the files folder and replaces changed ones
 `POST /api/ingest/{fileName}` → ingests one PDF 
 `GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested
 
@@ -45,7 +45,6 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 - original line wraps inside a sentence are kept, so some chunks look choppy
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
-- no authentication: the endpoints are meant for local use only
 
 ## TODO:
 * Story 2, Tasks 1+2

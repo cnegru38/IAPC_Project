@@ -3,6 +3,7 @@ package com.example.edupulse;
 import com.example.edupulse.rag.config.data.ChunkingProperties;
 import com.example.edupulse.rag.config.data.IngestResult;
 import com.example.edupulse.rag.config.data.IngestStatus;
+import com.example.edupulse.rag.config.exception.PdfReadException;
 import com.example.edupulse.rag.config.service.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,8 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class IngestionServiceTest {
@@ -104,5 +104,18 @@ class IngestionServiceTest {
         InOrder order = inOrder(registry);
         order.verify(registry).lock("pdf1");
         order.verify(registry).findChecksum("pdf1");
+    }
+
+    @Test
+    void pdfWithoutTextKeepsPreviousVersion() {
+        Chunker empty = mock(Chunker.class);
+        when(empty.chunk(anyList())).thenReturn(List.of());
+        IngestionService svc = new IngestionService(
+                new PdfExtractor(), new TextCleaner(), empty, factory, vectorStore, registry);
+        when(registry.findChecksum("pdf1")).thenReturn(Optional.of("old-checksum"));
+
+        assertThrows(PdfReadException.class, () -> svc.ingest(PDF));
+        verify(registry, never()).deleteChunks(any());
+        verify(vectorStore, never()).add(anyList());
     }
 }

@@ -4,6 +4,7 @@ import com.example.edupulse.rag.config.data.IngestResult;
 import com.example.edupulse.rag.config.data.IngestStatus;
 import com.example.edupulse.rag.config.data.PdfPage;
 import com.example.edupulse.rag.config.data.Chunk;
+import com.example.edupulse.rag.config.exception.PdfReadException;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,10 @@ public class IngestionService {
         List<Chunk> chunks = chunker.chunk(pages);
         List<Document> documents = factory.toDocuments(pdf, VERSION, checksum, chunks);
 
+        if (chunks.isEmpty()) {
+            throw new PdfReadException("No text could be extracted from " + pdf.getFileName(), null);
+        }
+
         registry.deleteChunks(docId); // nothing to delete for a new file
         vectorStore.add(documents);
         registry.save(docId, VERSION, checksum, pdf.getFileName().toString());
@@ -64,12 +69,5 @@ public class IngestionService {
 
     public List<Map<String, Object>> chunksOf(String fileName) {
         return registry.findChunks(factory.docId(Path.of(fileName)));
-    }
-
-    public Map<String, String> checksums(Path pdf) {
-        Map<String, String> result = new LinkedHashMap<>();
-        result.put("file", factory.checksum(pdf));
-        result.put("stored", registry.findChecksum(factory.docId(pdf)).orElse(null));
-        return result;
     }
 }

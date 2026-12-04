@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,11 +27,14 @@ public class IngestionController {
 
     private final IngestionService service;
     private final Path filesDir;
+    private final byte[] apiKey;
 
     public IngestionController(IngestionService service,
-                               @Value("${ingest.static.files-dir}") Path filesDir) {
+                               @Value("${ingest.static.files-dir}") Path filesDir,
+                               @Value("${ingest.static.api-key}") String apiKey) {
         this.service = service;
         this.filesDir = filesDir;
+        this.apiKey = apiKey.getBytes(StandardCharsets.UTF_8);
     }
 
     /** GET /api/ingest/pdf1.pdf : the stored chunks of one file */
@@ -44,27 +49,31 @@ public class IngestionController {
 
     /** POST /api/ingest/pdf1.pdf : ingest one singular PDF */
     @PostMapping("/{fileName}")
-    public IngestResult ingestOne(@PathVariable String fileName) {
+    public IngestResult ingestOne(@PathVariable String fileName,
+                                  @RequestHeader(value = "X-Api-Key", required = false) String key) {
+        requireKey(key);
         return service.ingest(resolve(fileName));
     }
 
     /** POST /api/ingest : ingest every PDF in the files folder */
     @PostMapping
-    public Map<String, IngestResult> ingestAll() throws IOException {
+    public Map<String, IngestResult> ingestAll(
+            @RequestHeader(value = "X-Api-Key", required = false) String key) throws IOException {
+        requireKey(key);
         Map<String, IngestResult> results = new LinkedHashMap<>();
         try (Stream<Path> files = Files.list(filesDir)) {
-            files.filter(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf"))
+            files.filter(f -> f.getFileName().toString().endsWith(".pdf"))
                     .sorted()
                     .forEach(f -> results.put(f.getFileName().toString(), service.ingest(f)));
         }
         return results;
     }
 
-    /** GET /api/ingest/pdf1.pdf/checksum */
-    // this endpoint exists for debugging purposes: curl http://localhost:8080/api/ingest/{your_pdf}.pdf/checksum if you want to see a PDF file's checksum
-    @GetMapping("/{fileName}/checksum")
-    public Map<String, String> checksum(@PathVariable String fileName) {
-        return service.checksums(resolve(fileName));
+    private void requireKey(String provided) {
+        byte[] given = provided == null ? new byte[0] : provided.getBytes(StandardCharsets.UTF_8);
+        if (!MessageDigest.isEqual(apiKey, given)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or wrong X-Api-Key");
+        }
     }
 
     private Path resolve(String fileName) {
