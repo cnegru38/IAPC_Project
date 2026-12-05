@@ -1,13 +1,10 @@
 package com.example.edupulse.rag.config.service;
 
 import com.example.edupulse.rag.config.data.Chunk;
-import com.example.edupulse.rag.config.exception.PdfReadException;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

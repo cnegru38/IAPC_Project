@@ -4,9 +4,10 @@ ollama pull llama3.2
 ollama pull nomic-embed-text
 
 -- only if you have access to .env --
-copy and paste .env in two places:
+copy and paste .env in three places:
 1) in root, next to docker-compose.yml, .gitignore, etc
 2) in ingest-static/src/main/resources, next to application.yaml
+3) in ingest-dynamic/src/main/resources, next to application.yaml
 
 do not rename the file!
 

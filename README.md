@@ -17,6 +17,7 @@
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added chunks to vector store + re-running file creates no duplicates + skip check (chunks aren't re-embedded) ← last one's optional but it saves time
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added ingestion controller with GET and POST endpoints, unit tests no longer alter database directly, 20 chunk test passes
 * 04.12.2026 - Cosmin - STORY 1: added Docker container to ingest-static, finalized task 2
+* 05.12.2026 - Cosmin - STORY 2: tasks 1 and 2 finalized
 
 ## INGEST-STATIC - CONFIGURATIONS:
 Chunk size: 400
@@ -54,9 +55,13 @@ Errors: 401 missing/wrong key, 404 unknown file, 409 file name conflicts with th
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
 
+## INGEST-DYNAMIC - KNOWN LIMITATIONS:
+- doc_id uses an 8-character URL hash; a collision is detected and rejected (409), not merged
+
 ## OTHER KNOWN LIMITATIONS:
 - no registration authentication, Eureka and the internal network are trusted
 - one shared key covers all endpoints; there is no separate read-only credential
 
 ## TODO:
-* Story 2, Tasks 1+2
+* Add Docker components for all services
+* Update documentation

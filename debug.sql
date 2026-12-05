@@ -17,3 +17,19 @@ SELECT metadata->>'doc_id' AS doc, count(*) FROM vector_store GROUP BY 1 ORDER B
 
 -- all ingested pdfs
 SELECT doc_id, source FROM documents ORDER BY 1;
+
+-- ingest-dynamic: metadata check
+SELECT metadata->>'source' AS source, metadata->>'fetched_at' AS fetched_at, count(*)
+FROM vector_store GROUP BY 1, 2;
+
+-- ingest-dynamic: versioning check: corrupts the most recent stored checksum of the Wikipedia article
+UPDATE documents SET checksum = 'old' WHERE source = 'https://en.wikipedia.org/wiki/Tomato';
+
+-- ingest-dynamic: manual edit of a chunk
+UPDATE vector_store SET content = 'OLD VERSION TEXT'
+WHERE metadata->>'source' = 'https://en.wikipedia.org/wiki/Tomato'
+  AND metadata->>'version' = '1' AND metadata->>'chunk_index' = '0';
+
+-- database clear
+DELETE FROM vector_store WHERE metadata->>'fetched_at' IS NOT NULL;
+DELETE FROM documents WHERE source LIKE 'http%';
