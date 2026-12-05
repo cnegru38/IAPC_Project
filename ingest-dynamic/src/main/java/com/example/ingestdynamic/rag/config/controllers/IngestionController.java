@@ -86,8 +86,10 @@ public class IngestionController {
     }
 
     @GetMapping("/chunks")
-    public List<Map<String, Object>> chunks(@RequestParam String url,
+    public List<Map<String, Object>> chunks(@RequestHeader(value = "X-Api-Key", required = false) String key,
+                                            @RequestParam String url,
                                             @RequestParam(required = false) Integer version) {
+        requireKey(key);
         List<Map<String, Object>> chunks = service.chunksOf(url.trim(), version);
         if (chunks.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nothing ingested for " + url);

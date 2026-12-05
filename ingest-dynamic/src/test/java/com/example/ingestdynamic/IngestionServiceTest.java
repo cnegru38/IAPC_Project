@@ -66,7 +66,7 @@ class IngestionServiceTest {
     @Test
     void markdownFromRawGithubIsRecognisedByItsFileEnding() throws Exception {
         String url = "https://raw.githubusercontent.com/danielbrendel/hortusfox-web/main/README.md";
-        when(fetcher.fetch(url)).thenReturn(new FetchedContent(url, "text/plain; charset=utf-8", sample("hortusfox-readme.md")));
+        when(fetcher.fetch(url)).thenReturn(new FetchedContent(url, "text/plain; charset=utf-8", sample("hortusfox-README.md")));
 
         assertTrue(service.ingest(url).chunks() > 0);
     }
@@ -164,6 +164,18 @@ class IngestionServiceTest {
         String filter = searchFilter();
         assertTrue(filter.contains("version"));
         assertFalse(filter.contains("is_latest"));
+    }
+
+    @Test
+    void documentIsLockedBeforeTheUrlIsFetched() throws Exception {
+        String url = "https://en.wikipedia.org/wiki/Tomato";
+        when(fetcher.fetch(url)).thenReturn(new FetchedContent(url, "text/html", sample("wikipedia.html")));
+
+        service.ingest(url);
+
+        InOrder order = inOrder(registry, fetcher);
+        order.verify(registry).lock(factory.docId(url));
+        order.verify(fetcher).fetch(url);
     }
 
     private String searchFilter() {

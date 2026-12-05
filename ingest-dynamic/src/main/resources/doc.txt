@@ -6,9 +6,9 @@ curl -X POST http://localhost:8082/api/dynamic -H "X-Api-Key: $INGEST_API_KEY" -
   -d '{"url":"https://en.wikipedia.org/wiki/Tomato"}'
 
 # remote PDF (expect 134 chunks, the number your test proved)
-curl -X POST http://localhost:8082/api/dynamic -H "X-Api-Key: edupulse" -H "Content-Type: application/json" \
+curl -X POST http://localhost:8082/api/dynamic -H "X-Api-Key: $INGEST_API_KEY" -H "Content-Type: application/json" \
   -d '{"url":"https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf"}'
 
 # third-party repo docs
-curl -X POST http://localhost:8082/api/dynamic -H "X-Api-Key: edupulse" -H "Content-Type: application/json" \
+curl -X POST http://localhost:8082/api/dynamic -H "X-Api-Key: $INGEST_API_KEY" -H "Content-Type: application/json" \
   -d '{"url":"https://raw.githubusercontent.com/danielbrendel/hortusfox-web/main/README.md"}'

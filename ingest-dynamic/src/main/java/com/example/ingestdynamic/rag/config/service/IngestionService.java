@@ -1,6 +1,7 @@
 package com.example.ingestdynamic.rag.config.service;
 
 import com.example.ingestdynamic.rag.config.data.*;
+import com.example.ingestdynamic.rag.config.exception.DocumentConflictException;
 import com.example.ingestdynamic.rag.config.exception.FetchException;
 import com.example.ingestdynamic.rag.config.exception.PdfReadException;
 import org.springframework.ai.document.Document;
@@ -46,11 +47,17 @@ public class IngestionService {
 
     @Transactional(rollbackFor = Exception.class)
     public IngestResult ingest(String url) {
+        String docId = factory.docId(url);
+        registry.lock(docId);
+
         FetchedContent content = fetcher.fetch(url);
         Instant fetchedAt = Instant.now();
 
-        String docId = factory.docId(url);
-        registry.lock(docId);
+        registry.findSource(docId).ifPresent(source -> {
+            if (!source.equals(url)) {
+                throw new DocumentConflictException("doc_id '" + docId + "' already belongs to " + source);
+            }
+        });
 
         String checksum = factory.checksum(content.bytes());
         Optional<String> known = registry.findChecksum(docId);

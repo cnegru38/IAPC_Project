@@ -48,6 +48,9 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
 
+## INGEST-DYNAMIC - KNOWN LIMITATIONS:
+- doc_id uses an 8-character URL hash; a collision is detected and rejected (409), not merged
+
 ## OTHER KNOWN LIMITATIONS:
 - no registration authentication, Eureka and the internal network are trusted
 
