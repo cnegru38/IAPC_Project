@@ -17,6 +17,7 @@
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added chunks to vector store + re-running file creates no duplicates + skip check (chunks aren't re-embedded) ← last one's optional but it saves time
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added ingestion controller with GET and POST endpoints, unit tests no longer alter database directly, 20 chunk test passes
 * 04.12.2026 - Cosmin - STORY 1: added Docker container to ingest-static, finalized task 2
+* 05.12.2026 - Cosmin - STORY 2: tasks 1 and 2 finalized
 
 ## INGEST-STATIC - PIPELINE:
 PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - I found better results with the former)
@@ -51,4 +52,5 @@ PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - 
 - no registration authentication, Eureka and the internal network are trusted
 
 ## TODO:
-* Story 2, Tasks 1+2
+* Add Docker components for all services
+* Update documentation
