@@ -15,14 +15,14 @@ public class MetadataFilterService {
     public static final Set<String> ALLOWED_FIELDS = Set.of(
             "doc_id", "version", "source", "page", "chunk_index", "checksum");
     public static final Set<String> ALLOWED_OPERATORS = Set.of("eq", "ne", "gt", "gte", "lt", "lte");
-    private static final Set<String> NUMERIC_FIELDS = Set.of("page", "chunk_index");
+    private static final Set<String> NUMERIC_FIELDS = Set.of("page", "chunk_index", "version");
     private static final int MAX_DEPTH = 5;
     private static final int MAX_NODES = 32;
     private static final int MAX_JSON_LENGTH = 4096;
 
     private final ObjectMapper mapper;
 
-    public MetadataFilterService(ObjectMapper mapper) { this.mapper = mapper; }
+    public MetadataFilterService(ObjectMapper mapper) { this.mapper = mapper.copy().enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).enable(com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION); }
 
     /** Returns null if no client filter was supplied; callers may enforce server-side access filters. */
     public Filter.Expression parse(String rawJson) {
