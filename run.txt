@@ -4,75 +4,75 @@ ollama pull llama3.2
 ollama pull nomic-embed-text
 
 -- only if you have access to .env --
-copy and paste .env in two places:
+copy and paste .env in three places:
 1) in root, next to docker-compose.yml, .gitignore, etc
 2) in ingest-static/src/main/resources, next to application.yaml
+3) in ingest-dynamic/src/main/resources, next to application.yaml
 
 do not rename the file!
 
 it's gitignored as per project rule "No secrets in the repository, and configuration is documented."
 
-to test if ollama is running:
-- run EdupulseApplication in intellij (or ./mvnw spring-boot:run from ingest-static) <- note: needs docker engine running
+to create database and docker components:
+in git bash (from root):
+docker compose up -d --build
 
-- then, in git bash - from root:
-curl -X POST http://localhost:8081/api/ollama/chat/summarize \
-  -H "Content-Type: text/plain" \
-  -d "Spring AI is a framework that provides abstractions for working with AI models. It supports chat, embeddings, and vector stores across many providers."
+wait about 2-3 minutes for everything to be created, then run
+docker compose ps
 
-or from one command line:
-curl -X POST http://localhost:8081/api/ollama/chat/summarize -H "Content-Type: text/plain" -d "Spring AI is a framework that provides abstractions for working with AI models. It supports chat, embeddings, and vector stores across many providers."
+and everything should say "Healthy"
 
-WARNING: ollama can be slow when ran locally. it should work but it takes time.
-
-to test if database exists (in git bash - from root):
+to test if vector store database exists (in git bash - from root):
 docker exec -it pgvector psql -U edupulse -d edupulse -c "\dt"
 
--- HOW TO RUN AFTER REFACTORING PROJECT STRUCTURE --
-0a. in case you have the old pgvector database - it needs to be deleted and recreated
-in git bash - from root, run these in order, with docker desktop running :
+to ingest a pdf
+in git bash - from root, while docker engine is running:
+curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
+or:
+curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest <- ingests all non-ingested pdfs from resources
 
-docker compose -p resources down -v <- only if you have access to the old version where docker-compose.yml was in resources
-docker compose up -d --build
+then, to see how the pdf was split into chunks:
+curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 
-wait about 2-3 minutes for everything to be recreated, then run
-docker compose ps
-
-and everything should say "Healthy"
-
-0b. creating a new database if no prior database exists
-in git bash, from root:
-docker compose up -d --build
-
-then after 2-3 minutes, run
-docker compose ps
-
-and everything should say "Healthy"
-
-1. check these to make sure everything works as intended:
+check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
-http://localhost:8761/ - should list "API_GATEWAY" as an instance currently registered with eureka
-if it doesn't just keep refreshing until it appears, it takes a few minutes
+http://localhost:8761/ - should list "API_GATEWAY" and "INGEST_STATIC" as instances currently registered with eureka
+if nothing (or just ingest-static) appears just keep refreshing until all containers show up, it takes a few minutes
+
+NOTE: if you get this warning:
+"EMERGENCY! EUREKA MAY BE INCORRECTLY CLAIMING INSTANCES ARE UP WHEN THEY'RE NOT.
+RENEWALS ARE LESSER THAN THRESHOLD AND HENCE THE INSTANCES ARE NOT BEING EXPIRED
+JUST TO BE SAFE."
+
+this shows up automatically if eureka detects a lack of activity and *should* not be anything to worry about
 
 b. api gateway works
 in git bash from root - run:
 curl http://localhost:8080/actuator/health
 you should get {"groups":["liveness","readiness"],"status":"UP"}
 
-c. test if database exists (same as above)
-docker exec -it pgvector psql -U edupulse -d edupulse -c "\dt"
+c. chunks have been successfully added to the database after a pdf has been ingested
+run at least the last two queries from debug.sql
+you can also run the second query if you want to see the size of each chunk and the pdf page its first sentence starts on
 
 note: running from intellij (VERY optional)
 
-apps that use the database (edupulse, the story services) need the pgvector container running, so docker must be up.
-HOWEVER - each service runs either in docker or in intellij, never both.
-this means if the docker containers for eureka-server or api-gateway are up, they will fail to build from intellij.
-before starting one from intellij, you have to stop their containers manually.
+since each service has a docker container attached to it, running the application only requires docker engine to be up and running, you do not have to manually run anything from intellij.
+HOWEVER, if you do want to run the applications manually, note this:
+each service runs *either* in docker or in intellij, never both.
+
+this means if the docker containers for any of the services are up, they will fail to build from intellij.
+before starting one from intellij, you have to stop their respective container manually.
 in git bash:
 docker compose stop eureka-server
 docker compose stop api-gateway
+docker compose stop ingest-static
 
 then you can run the apps from intellij
 
 to turn the containers back on:
-docker compose up -d
+docker compose up -d --build
+
+in case you ever want to delete and recreate the database and docker components for testing:
+docker compose down -v
+then follow the steps above to recreate them

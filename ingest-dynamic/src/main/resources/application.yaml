@@ -1,0 +1,54 @@
+server:
+  port: 8082
+
+spring:
+  sql:
+    init:
+      mode: always
+  application:
+    name: ingest-dynamic
+  config:
+    import: optional:classpath:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5433/edupulse
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  ai:
+    model:
+      chat: none
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        options:
+          model: nomic-embed-text
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 768
+
+ingest:
+  dynamic:
+    api-key: ${INGEST_API_KEY}
+    chunking:
+      chunk-size: 400
+      overlap-sentences: 1
+    fetch:
+      max-bytes: 10485760        # 10 MB
+      timeout-seconds: 15
+      max-redirects: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health        # only health, nothing else
+  endpoint:
+    health:
+      show-details: never
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
