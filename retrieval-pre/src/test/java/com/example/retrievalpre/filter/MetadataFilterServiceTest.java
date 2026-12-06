@@ -86,4 +86,15 @@ class MetadataFilterServiceTest {
         String filter = nested;
         assertThrows(InvalidMetadataFilterException.class, () -> service.parse(filter));
     }
+    @Test void integerVersionAccepted() {
+        assertNotNull(service.parse("{\"field\":\"version\",\"op\":\"eq\",\"value\":1}"));
+    }
+    @Test void trailingJsonRejected() {
+        assertThrows(InvalidMetadataFilterException.class, () -> service.parse(
+                "{\"field\":\"page\",\"op\":\"eq\",\"value\":1} {}"));
+    }
+    @Test void duplicatePropertyRejected() {
+        assertThrows(InvalidMetadataFilterException.class, () -> service.parse(
+                "{\"field\":\"page\",\"field\":\"source\",\"op\":\"eq\",\"value\":1}"));
+    }
 }

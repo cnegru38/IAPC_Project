@@ -75,6 +75,126 @@
         "url": "{{baseUrl}}/api/retrieval-pre/filter/validate?filter=%7B%22field%22%3A%22page%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22first%22%7D"
       },
       "response": []
+    },
+    {
+      "name": "10 Search no filter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-pre/search?query=How%20much%20water%20do%20plants%20need%3F"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", ()=>pm.response.to.have.status(200));",
+              "pm.test(\"Expected results\", ()=>{const b=pm.response.json(); pm.expect(b.filtered).to.eql(false);});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "11 Search source",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-pre/search?query=How%20much%20water%20do%20plants%20need%3F&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22pdf1.pdf%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", ()=>pm.response.to.have.status(200));",
+              "pm.test(\"Expected results\", ()=>{const b=pm.response.json(); pm.expect(b.candidates.length).to.be.above(0); b.candidates.forEach(x=>pm.expect(x.metadata.source).to.eql(\"pdf1.pdf\"));});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "12 Search AND",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-pre/search?query=How%20much%20water%20do%20plants%20need%3F&filter=%7B%22logic%22%3A%22AND%22%2C%22filters%22%3A%5B%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22pdf1.pdf%22%7D%2C%7B%22field%22%3A%22page%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A1%7D%5D%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", ()=>pm.response.to.have.status(200));",
+              "pm.test(\"Expected results\", ()=>{const b=pm.response.json(); pm.expect(b.candidates.length).to.be.above(0); b.candidates.forEach(x=>{pm.expect(x.metadata.source).to.eql(\"pdf1.pdf\");pm.expect(x.metadata.page).to.eql(1);});});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "13 Search OR",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-pre/search?query=How%20much%20water%20do%20plants%20need%3F&filter=%7B%22logic%22%3A%22OR%22%2C%22filters%22%3A%5B%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22pdf1.pdf%22%7D%2C%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22pdf3.pdf%22%7D%5D%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", ()=>pm.response.to.have.status(200));",
+              "pm.test(\"Expected results\", ()=>{const b=pm.response.json(); pm.expect(b.candidates.length).to.be.above(0); b.candidates.forEach(x=>pm.expect([\"pdf1.pdf\",\"pdf3.pdf\"]).to.include(x.metadata.source));});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "14 Search invalid",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-pre/search?query=How%20much%20water%20do%20plants%20need%3F&filter=%7B%22field%22%3A%22password%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22x%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", ()=>pm.response.to.have.status(400));",
+              "pm.test(\"Expected results\", ()=>{const b=pm.response.json(); pm.expect(b.message).to.include(\"Valid fields\");});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "15 Search no matches",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-pre/search?query=How%20much%20water%20do%20plants%20need%3F&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22nonexistent-demo.pdf%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", ()=>pm.response.to.have.status(200));",
+              "pm.test(\"Expected results\", ()=>{const b=pm.response.json(); pm.expect(b.candidates).to.eql([]);});"
+            ]
+          }
+        }
+      ],
+      "response": []
     }
   ],
   "variable": [
