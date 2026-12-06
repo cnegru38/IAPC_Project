@@ -18,6 +18,8 @@
 * 01.12.2026 - Cosmin - STORY 1, TASK 1: added ingestion controller with GET and POST endpoints, unit tests no longer alter database directly, 20 chunk test passes
 * 04.12.2026 - Cosmin - STORY 1: added Docker container to ingest-static, finalized task 2
 * 05.12.2026 - Cosmin - STORY 2: tasks 1 and 2 finalized
+* 06.12.2026 - Ingrid - Completed STORY 3, TASK 1
+* 06.12.2026 - Ingrid - Wired Docker component for retrieval-pre to eureka server
 
 ## INGEST-STATIC - CONFIGURATIONS:
 Chunk size: 400
