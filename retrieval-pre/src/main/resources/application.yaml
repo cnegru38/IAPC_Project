@@ -1,34 +1,53 @@
+
 server:
   port: 8082
+
 spring:
   application:
     name: retrieval-pre
+
+  config:
+    import: optional:file:./.env[.properties]
+
+  sql:
+    init:
+      mode: never
+
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/edupulse}
-    username: ${POSTGRES_USER:edupulse}
+    username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+
   ai:
     model:
       chat: none
+
     ollama:
       base-url: ${SPRING_AI_OLLAMA_BASE_URL:http://localhost:11434}
       embedding:
         options:
           model: nomic-embed-text
+
     vectorstore:
       pgvector:
         initialize-schema: false
         dimensions: 768
+
 management:
   endpoints:
     web:
       exposure:
         include: health
+
 eureka:
   client:
+    register-with-eureka: true
+    fetch-registry: true
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}
+
   instance:
     prefer-ip-address: true
+
 app:
   top-n: 20
