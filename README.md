@@ -65,5 +65,5 @@ Errors: 401 missing/wrong key, 404 unknown file, 409 file name conflicts with th
 - one shared key covers all endpoints; there is no separate read-only credential
 
 ## TODO:
-* Add Docker components for all services
-* Update documentation
+* Move running instructions from run.txt to the README
+* Update README with info about ingest-dynamic (chunk metadata, statuses, endpoints)
