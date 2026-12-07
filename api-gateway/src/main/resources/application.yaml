@@ -13,6 +13,10 @@ spring:
               uri: lb://ingest-static
               predicates:
                 - Path=/api/ingest/**
+            - id: ingest-dynamic
+              uri: lb://ingest-dynamic
+              predicates:
+                - Path=/api/dynamic/**
 
 eureka:
   client:

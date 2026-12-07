@@ -25,6 +25,9 @@ and everything should say "Healthy"
 to test if vector store database exists (in git bash - from root):
 docker exec -it pgvector psql -U edupulse -d edupulse -c "\dt"
 
+-- HOW TO RUN EACH SERVICE --
+
+1. INGEST-STATIC
 to ingest a pdf
 in git bash - from root, while docker engine is running:
 curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
@@ -34,8 +37,6 @@ curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/i
 then, to see how the pdf was split into chunks:
 curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 
-<<<<<<< Updated upstream
-=======
 2. INGEST-DYNAMIC
 to ingest an HTML page (here the wikipedia page for "tomato" is used as an example):
 curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
@@ -116,11 +117,10 @@ Invalid filters should return HTTP 400 Bad Request, together with an error messa
 The search requests also contain automated Postman assertions that verify the returned results.
 Note: HTTP 400 is the expected result for intentionally invalid filters.
 
->>>>>>> Stashed changes
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
-http://localhost:8761/ - should list "API_GATEWAY" and "INGEST_STATIC" as instances currently registered with eureka
-if nothing (or just ingest-static) appears just keep refreshing until all containers show up, it takes a few minutes
+http://localhost:8761/ - should list "API_GATEWAY", "INGEST_STATIC", "INGEST_DYNAMIC" and "RETRIEVAL_PRE" as instances currently registered with eureka
+if not all of them appear just keep refreshing until everything show up, it may take a few minutes
 
 NOTE: if you get this warning:
 "EMERGENCY! EUREKA MAY BE INCORRECTLY CLAIMING INSTANCES ARE UP WHEN THEY'RE NOT.
@@ -134,9 +134,10 @@ in git bash from root - run:
 curl http://localhost:8080/actuator/health
 you should get {"groups":["liveness","readiness"],"status":"UP"}
 
-c. chunks have been successfully added to the database after a pdf has been ingested
-run at least the last two queries from debug.sql
+c. chunks have been successfully added to the database after a file has been ingested
+run the "number of chunks per document" and "all ingested files" queries from debug.sql at the very least
 you can also run the second query if you want to see the size of each chunk and the pdf page its first sentence starts on
+(note: for html and markdown files the page will always be 1 for every chunk)
 
 note: running from intellij (VERY optional)
 
@@ -150,6 +151,8 @@ in git bash:
 docker compose stop eureka-server
 docker compose stop api-gateway
 docker compose stop ingest-static
+docker compose stop ingest-dynamic
+docker compose stop retrieval-pre
 
 then you can run the apps from intellij
 
