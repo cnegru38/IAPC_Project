@@ -117,6 +117,73 @@ Invalid filters should return HTTP 400 Bad Request, together with an error messa
 The search requests also contain automated Postman assertions that verify the returned results.
 Note: HTTP 400 is the expected result for intentionally invalid filters.
 
+<<<<<<< Updated upstream
+=======
+-- STORY 3, TASK 2: QUERY NORMALIZATION --
+Make sure that the retrieval-pre service, PostgreSQL, pgvector and Ollama are running.
+To test query normalization in Git Bash:
+curl -i "http://localhost:8082/api/retrieval-pre/search?query=Would%20you%20please%20explain%20tomatoes%3F%3F%3F"
+Expected result:
+- HTTP 200 OK
+- query: Would you please explain tomatoes???
+- normalizedQuery: explain tomatoes
+- filtered: false
+
+-- TESTING QUERY NORMALIZATION WITH POSTMAN --
+Use the GET endpoint:
+`{{baseUrl}}/api/retrieval-pre/search`
+Set baseUrl to http://localhost:8082 when accessing the service directly.
+Add the query parameter and test the following cases:
+1. Polite prefix removal
+{{baseUrl}}/api/retrieval-pre/search?query=Would%20you%20please%20explain%20tomatoes%3F
+Expected result:
+- HTTP 200 OK
+- query: Would you please explain tomatoes?
+- normalizedQuery: explain tomatoes
+
+2. Trailing question mark removal
+{{baseUrl}}/api/retrieval-pre/search?query=How%20to%20grow%20tomatoes%3F%3F%3F
+Expected result:
+- HTTP 200 OK
+- query: How to grow tomatoes???
+- normalizedQuery: How to grow tomatoes
+
+3. Romanian polite prefix removal
+{{baseUrl}}/api/retrieval-pre/search?query=te%20rog%20explic%C4%83%20RAG%3F
+Expected result:
+- HTTP 200 OK
+- query: te rog explică RAG?
+- normalizedQuery: explică RAG
+
+4. Whitespace normalization
+{{baseUrl}}/api/retrieval-pre/search?query=How%20%20%20to%20grow%20tomatoes
+Expected result:
+- HTTP 200 OK
+- Original query contains three spaces between "How" and "to".
+- normalizedQuery: How to grow tomatoes
+
+5. Already normalized query
+{{baseUrl}}/api/retrieval-pre/search?query=tomatoes
+Expected result:
+- HTTP 200 OK
+- query: tomatoes
+- normalizedQuery: tomatoes
+
+6. Internal question mark preservation
+{{baseUrl}}/api/retrieval-pre/search?query=Please%20explain%20why%3F%20Because%3F
+Expected result:
+- HTTP 200 OK
+- query: Please explain why? Because?
+- normalizedQuery: explain why? Because
+
+7. Empty normalized query
+{{baseUrl}}/api/retrieval-pre/search?query=%3F%3F%3F
+Expected result:
+- HTTP 400 Bad Request
+- message: Query must not be blank after normalization
+
+
+>>>>>>> Stashed changes
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
 http://localhost:8761/ - should list "API_GATEWAY", "INGEST_STATIC", "INGEST_DYNAMIC" and "RETRIEVAL_PRE" as instances currently registered with eureka

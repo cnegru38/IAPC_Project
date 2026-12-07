@@ -10,10 +10,17 @@ import org.springframework.ai.vectorstore.VectorStore;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import com.example.retrievalpre.QueryNormalizationService;
 
 class RetrievalControllerTest {
     private final VectorStore store=mock(VectorStore.class);
-    private final RetrievalController controller=new RetrievalController(new MetadataFilterService(new ObjectMapper()),store,20);
+    private final RetrievalController controller =
+            new RetrievalController(
+                    new MetadataFilterService(new ObjectMapper()),
+                    store,
+                    new QueryNormalizationService(),
+                    20
+            );
     @Test void queryAndTypedFilterReachVectorStore() {
         when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
         var response=controller.search("tomatoes","{\"field\":\"page\",\"op\":\"eq\",\"value\":1}");
@@ -34,5 +41,76 @@ class RetrievalControllerTest {
     @Test void invalidFilterNeverReachesDatabase() {
         assertThrows(InvalidMetadataFilterException.class,()->controller.search("tomatoes","{\"field\":\"password\",\"op\":\"eq\",\"value\":\"x\"}"));
         verifyNoInteractions(store);
+    }
+
+    @Test
+    void normalizedQueryReachesVectorStore() {
+
+        when(store.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of());
+
+        var response = controller.search(
+                "Could you please explain RAG???",
+                null
+        );
+
+        var request =
+                ArgumentCaptor.forClass(SearchRequest.class);
+
+        verify(store).similaritySearch(request.capture());
+
+        assertEquals(
+                "explain RAG",
+                request.getValue().getQuery()
+        );
+
+        assertEquals(
+                "Could you please explain RAG???",
+                response.get("query")
+        );
+
+        assertEquals(
+                "explain RAG",
+                response.get("normalizedQuery")
+        );
+    }
+
+    @Test
+    void emptyNormalizedQueryNeverReachesVectorStore() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> controller.search("???", null)
+        );
+
+        verifyNoInteractions(store);
+    }
+
+    @Test
+    void normalizedQueryAndFilterReachVectorStore() {
+
+        when(store.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of());
+
+        var response = controller.search(
+                "Please explain tomatoes???",
+                "{\"field\":\"page\",\"op\":\"eq\",\"value\":1}"
+        );
+
+        var request =
+                ArgumentCaptor.forClass(SearchRequest.class);
+
+        verify(store).similaritySearch(request.capture());
+
+        assertEquals(
+                "explain tomatoes",
+                request.getValue().getQuery()
+        );
+
+        assertNotNull(
+                request.getValue().getFilterExpression()
+        );
+
+        assertEquals(true, response.get("filtered"));
     }
 }

@@ -37,7 +37,15 @@ class QueryNormalizationServiceTest {
             "Please please explain RAG??|explain RAG"
     }, delimiter = '|')
     void normalizationCases(String input, String expected) {
-        assertEquals(expected, service.normalize(input));
+
+        String normalized = service.normalize(input);
+
+        assertEquals(expected, normalized);
+
+        assertEquals(
+                normalized,
+                service.normalize(normalized)
+        );
     }
 
     @Test
@@ -72,5 +80,32 @@ class QueryNormalizationServiceTest {
     void adversarialInputFinishesWithoutRegexBacktracking() {
         String adversarial = "Could you please " + "a".repeat(4000) + "????";
         assertTrue(service.normalize(adversarial).startsWith("a"));
+    }
+
+    @Test
+    @Timeout(value = 1, unit = TimeUnit.SECONDS)
+    void adversarialInteriorQuestionMarks() {
+
+        String input = "?".repeat(4000) + "RAG";
+
+        assertEquals(input, service.normalize(input));
+    }
+
+    @Test
+    @Timeout(value = 1, unit = TimeUnit.SECONDS)
+    void adversarialTrailingQuestionMarks() {
+
+        String input = "RAG" + "? ".repeat(2000);
+
+        assertEquals("RAG", service.normalize(input));
+    }
+
+    @Test
+    @Timeout(value = 1, unit = TimeUnit.SECONDS)
+    void adversarialRepeatedPrefixes() {
+
+        String input = "Please ".repeat(500) + "RAG???";
+
+        assertEquals("RAG", service.normalize(input));
     }
 }

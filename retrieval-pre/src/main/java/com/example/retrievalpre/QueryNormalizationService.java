@@ -28,32 +28,76 @@ public class QueryNormalizationService {
     );
 
     public String normalize(String originalQuery) {
-        if (originalQuery == null) {
-            throw new IllegalArgumentException("Query must not be null");
-        }
-        if (originalQuery.length() > MAX_QUERY_LENGTH) {
-            throw new IllegalArgumentException("Query exceeds " + MAX_QUERY_LENGTH + " characters");
-        }
-        // Preserve the original query in application logs, as required by the story.
-        // Avoid logging credentials or confidential text in production without access controls.
-        log.info("Query normalization received originalQuery={}", LOG_LINE_BREAKS.matcher(originalQuery).replaceAll(" "));
 
-        String result = WHITESPACE.matcher(originalQuery.trim()).replaceAll(" ");
-        // Remove consecutive polite prefixes to preserve idempotence even for repeated forms.
+        if (originalQuery == null) {
+            throw new IllegalArgumentException(
+                    "Query must not be null"
+            );
+        }
+
+        if (originalQuery.length() > MAX_QUERY_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Query exceeds " + MAX_QUERY_LENGTH
+                            + " characters"
+            );
+        }
+
+        log.info("Query normalization received originalQuery={}",
+                LOG_LINE_BREAKS.matcher(originalQuery)
+                        .replaceAll(" "));
+
+        String result = WHITESPACE
+                .matcher(originalQuery)
+                .replaceAll(" ")
+                .trim();
+
+        result = trimTrailingQuestions(result);
+
         boolean changed;
+
         do {
             changed = false;
+
             for (Pattern prefix : POLITE_PREFIXES) {
-                String stripped = prefix.matcher(result).replaceFirst("");
+
+                String stripped = prefix
+                        .matcher(result)
+                        .replaceFirst("");
+
                 if (!stripped.equals(result)) {
-                    result = stripped;
+
+                    result = stripped.trim();
                     changed = true;
                     break;
                 }
             }
+
         } while (changed);
-        result = TRAILING_QUESTIONS.matcher(result).replaceFirst("").trim();
+
         log.debug("Normalized query={}", result);
+
         return result;
+    }
+
+    private String trimTrailingQuestions(String query) {
+
+        int end = query.length();
+
+        while (end > 0) {
+
+            char character = query.charAt(end - 1);
+
+            if (character == '?'
+                    || character == '？'
+                    || Character.isWhitespace(character)) {
+
+                end--;
+
+            } else {
+                break;
+            }
+        }
+
+        return query.substring(0, end).trim();
     }
 }
