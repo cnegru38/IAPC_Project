@@ -1,0 +1,53 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: retrieval-post
+
+  config:
+    import: optional:file:./.env[.properties],optional:file:../.env[.properties]
+
+  sql:
+    init:
+      mode: never
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/edupulse}
+    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,mappings
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}
+
+  instance:
+    prefer-ip-address: true
+
+app:
+  retrieval-pre-url: ${RETRIEVAL_PRE_URL:http://localhost:8082}
+  retrieval-pre-timeout-ms: 30000
+
+  reranker:
+    url: ${RERANKER_URL:http://localhost:8001}
+    top-n: 20
+    top-k: 5
+    timeout-ms: 5000
+
+  stitching:
+    neighbor-window: 1
+    token-budget: 2000
+    tokenizer-timeout-ms: 1500
+
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE

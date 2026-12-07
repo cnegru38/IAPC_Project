@@ -13,12 +13,23 @@ spring:
               uri: lb://ingest-static
               predicates:
                 - Path=/api/ingest/**
+
             - id: ingest-dynamic
               uri: lb://ingest-dynamic
               predicates:
                 - Path=/api/dynamic/**
 
+            - id: retrieval-pre
+              uri: lb://retrieval-pre
+              predicates:
+                - Path=/api/retrieval-pre/**
+
+            - id: retrieval-post
+              uri: lb://retrieval-post
+              predicates:
+                - Path=/api/retrieval-post/**
+
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}

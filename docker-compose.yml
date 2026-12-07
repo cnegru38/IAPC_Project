@@ -142,6 +142,53 @@ services:
       start_period: 40s
     restart: unless-stopped
 
+  retrieval-post:
+    build:
+      context: .
+      args:
+        MODULE: retrieval-post
+    depends_on:
+      pgvector:
+        condition: service_healthy
+      ingest-static:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      retrieval-pre:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pgvector:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      RETRIEVAL_PRE_URL: http://retrieval-pre:8082
+      RERANKER_URL: http://cross-encoder:8001
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8084/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
 
+  cross-encoder:
+    build:
+      context: ./retrieval-post/reranker
+    ports:
+      - "127.0.0.1:8001:8001"
+    environment:
+      HF_HOME: /cache
+      TORCH_THREADS: "2"
+    volumes:
+      - reranker-cache:/cache
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=3)" ]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
 volumes:
   pgvector-data:
+  reranker-cache:

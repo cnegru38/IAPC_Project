@@ -1,0 +1,89 @@
+{
+  "info": {
+    "name": "Story 4 Task 2 - Neighbor Stitching",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Stitching and global token budget",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/search?query=How%20to%20grow%20tomatoes%3F"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Budget and contexts', () => {",
+              "  const s = pm.response.json().stitching;",
+              "  pm.expect(s.contexts.length).to.be.above(0);",
+              "  pm.expect(s.tokenCount).to.be.at.most(s.tokenBudget);",
+              "  s.contexts.forEach(c => {",
+              "    pm.expect(c.stitchedChunkIndexes).to.include(c.selectedChunkIndex);",
+              "    for(let i=1; i<c.stitchedChunkIndexes.length; i++) {",
+              "      pm.expect(c.stitchedChunkIndexes[i]).to.eql(c.stitchedChunkIndexes[i-1]+1);",
+              "    }",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Source-constrained stitching",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/search?query=tomatoes&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22pdf1.pdf%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Same source only', () => {",
+              "  const s = pm.response.json().stitching;",
+              "  pm.expect(s.contexts.length).to.be.above(0);",
+              "  s.contexts.forEach(c => pm.expect(c.source).to.eql('pdf1.pdf'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 No matches",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/search?query=tomatoes&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22nonexistent-demo.pdf%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Empty context', () => {",
+              "  const s = pm.response.json().stitching;",
+              "  pm.expect(s.contexts).to.eql([]);",
+              "  pm.expect(s.tokenCount).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8084"
+    }
+  ]
+}
