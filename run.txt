@@ -182,8 +182,95 @@ Expected result:
 - HTTP 400 Bad Request
 - message: Query must not be blank after normalization
 
+4. RETRIEVAL-POST
+Make sure Docker Desktop and Ollama are running and the PDF documents have been ingested.
+To build and start the services, run from the project root:
+docker compose up -d --build
+Check the Docker containers:
+docker compose ps
 
->>>>>>> Stashed changes
+Verify that the cross-encoder model is loaded:
+
+curl -i "http://localhost:8001/health"
+
+Expected result: HTTP 200 OK, status UP and the pinned model version.
+
+-- STORY 4, TASK 1: RERANKER --
+
+The reranker reorders up to 20 retrieved candidates using a cross-encoder and selects the 5 most relevant candidates.
+
+Import the Postman collection:
+
+retrieval-post/docs/Story4Task1Postman.json
+
+Set baseUrl to http://localhost:8080.
+
+1. Reranking
+
+{{baseUrl}}/api/retrieval-post/rerank?query=How%20to%20grow%20tomatoes%3F
+
+Expected result:
+- HTTP 200 OK
+- retrievedCount: up to 20
+- rerankedCount: up to 5
+- rerankingApplied: true
+- fallbackUsed: false
+- Candidates sorted by descending rerankScore.
+
+2. No matching document
+
+{{baseUrl}}/api/retrieval-post/rerank?query=tomatoes&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22nonexistent-demo.pdf%22%7D
+
+Expected result: HTTP 200 OK, 0 candidates.
+
+3. Invalid query
+
+{{baseUrl}}/api/retrieval-post/rerank?query=%3F%3F%3F
+
+Expected result: HTTP 400 Bad Request.
+
+4. Fallback
+
+Stop the cross-encoder:
+
+docker compose stop cross-encoder
+
+Execute:
+
+{{baseUrl}}/api/retrieval-post/rerank?query=tomatoes
+
+Expected result:
+- HTTP 200 OK
+- rerankingApplied: false
+- fallbackUsed: true
+- Original candidate order preserved.
+
+Restart the cross-encoder after testing:
+docker compose up -d cross-encoder
+
+-- STORY 4, TASK 2: NEIGHBOR STITCHING --
+Import the Postman collection:
+retrieval-post/docs/Story4Task2Postman.json
+Set baseUrl to http://localhost:8080.
+
+1. Stitching and global token budget
+{{baseUrl}}/api/retrieval-post/search?query=How%20to%20grow%20tomatoes%3F
+Expected result:
+- HTTP 200 OK
+- Consecutive stitchedChunkIndexes.
+- Overlapping text removed when present.
+- tokenCount does not exceed tokenBudget (2000).
+
+2. Source-constrained stitching
+{{baseUrl}}/api/retrieval-post/search?query=tomatoes&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22pdf1.pdf%22%7D
+Expected result: HTTP 200 OK, all stitched contexts belong to pdf1.pdf.
+
+3. No matches
+{{baseUrl}}/api/retrieval-post/search?query=tomatoes&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22nonexistent-demo.pdf%22%7D
+Expected result: HTTP 200 OK, empty contexts and tokenCount: 0.
+
+
+
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
 http://localhost:8761/ - should list "API_GATEWAY", "INGEST_STATIC", "INGEST_DYNAMIC" and "RETRIEVAL_PRE" as instances currently registered with eureka

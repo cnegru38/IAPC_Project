@@ -1,0 +1,111 @@
+{
+  "info": {
+    "name": "Story 4 Task 1 - Reranker",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Rerank top 20 to top 5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/rerank?query=Would%20you%20please%20explain%20how%20to%20grow%20tomatoes%3F%3F%3F"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Real reranker applied', () => {",
+              "  const b = pm.response.json();",
+              "  pm.expect(b.retrievedCount).to.be.above(0);",
+              "  pm.expect(b.rerankingApplied).to.eql(true);",
+              "  pm.expect(b.fallbackUsed).to.eql(false);",
+              "  pm.expect(b.rerankedCount).to.eql(Math.min(5, b.retrievedCount));",
+              "  pm.expect(b.retrievedCount).to.be.at.most(20);",
+              "});",
+              "pm.test('Scores descending', () => {",
+              "  const a = pm.response.json().candidates;",
+              "  for (let i = 1; i < a.length; i++) {",
+              "    pm.expect(a[i-1].rerankScore).to.be.at.least(a[i].rerankScore);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 No matching document",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/rerank?query=tomatoes&filter=%7B%22field%22%3A%22source%22%2C%22op%22%3A%22eq%22%2C%22value%22%3A%22nonexistent-demo.pdf%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('No candidates', () => {",
+              "  const b = pm.response.json();",
+              "  pm.expect(b.candidates).to.eql([]);",
+              "  pm.expect(b.rerankedCount).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Invalid query",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/rerank?query=%3F%3F%3F"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Fallback - STOP cross-encoder first",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/retrieval-post/rerank?query=tomatoes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Fallback preserves order', () => {",
+              "  const b = pm.response.json();",
+              "  pm.expect(b.fallbackUsed).to.eql(true);",
+              "  pm.expect(b.rerankingApplied).to.eql(false);",
+              "  pm.expect(b.candidates.map(x => x.candidate.id)).to.eql(b.baselineCandidates.slice(0,5).map(x => x.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8084"
+    }
+  ]
+}

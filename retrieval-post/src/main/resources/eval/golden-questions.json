@@ -1,0 +1,77 @@
+[
+  {
+    "query": "How much direct sunlight do tomatoes need each day?",
+    "expectedEvidence": "at least 6 hours",
+    "suggestionTerms": ["direct sun", "full sun"]
+  },
+  {
+    "query": "How frequently should tomatoes be watered deeply rather than lightly every day?",
+    "expectedEvidence": "one or two deep waterings per week; consistent moisture",
+    "suggestionTerms": ["1-2 times per week", "water deeply"]
+  },
+  {
+    "query": "What are signs of healthy tomato seedlings?",
+    "expectedEvidence": "stocky seedlings, dark green leaves, no blooms, healthy roots",
+    "suggestionTerms": ["stocky seedlings", "healthy root systems", "dark green leaves"]
+  },
+  {
+    "query": "How can I tell when a tomato plant needs feeding?",
+    "expectedEvidence": "pale yellow-green foliage and slow growth",
+    "suggestionTerms": ["pale yellow-green", "growth will slow"]
+  },
+  {
+    "query": "When is the best time of day to water tomatoes?",
+    "expectedEvidence": "early morning",
+    "suggestionTerms": ["early in the morning"]
+  },
+  {
+    "query": "Why should potato plants be hilled up with soil?",
+    "expectedEvidence": "more stolons and tubers; protection from sunlight",
+    "suggestionTerms": ["stolon-forming", "hill up", "hilling"]
+  },
+  {
+    "query": "What organisms provide biological control of aphids on potatoes?",
+    "expectedEvidence": "ladybugs and syrphid flies",
+    "suggestionTerms": ["ladybugs", "syrphid"]
+  },
+  {
+    "query": "What can help prevent damage from voles when growing potatoes?",
+    "expectedEvidence": "timely harvest of mature potatoes",
+    "suggestionTerms": ["voles", "timely harvest"]
+  },
+  {
+    "query": "Which carrot variety tolerates heavy clay soil?",
+    "expectedEvidence": "Danvers",
+    "suggestionTerms": ["danvers", "heavy clay"]
+  },
+  {
+    "query": "Which carrot variety is suitable for shorter growing seasons?",
+    "expectedEvidence": "Nantes",
+    "suggestionTerms": ["nantes", "shorter growing seasons"]
+  },
+  {
+    "query": "How deep and how far apart should carrot seeds be planted?",
+    "expectedEvidence": "1/8 inch deep; one inch apart",
+    "suggestionTerms": ["1/8 inch", "fifteen inches"]
+  },
+  {
+    "query": "How can you make carrot seeds easier to handle and space evenly?",
+    "expectedEvidence": "pelleted seeds or seed tape",
+    "suggestionTerms": ["pelleted seeds", "seed tape"]
+  },
+  {
+    "query": "What practices prevent diseases in carrots?",
+    "expectedEvidence": "appropriate soil moisture and crop rotation",
+    "suggestionTerms": ["moist but not soggy", "new location each year"]
+  },
+  {
+    "query": "How long do most carrot varieties take to mature?",
+    "expectedEvidence": "two to four months",
+    "suggestionTerms": ["two to four months"]
+  },
+  {
+    "query": "What carrot variety is described as fast-growing and high in sugar?",
+    "expectedEvidence": "Imperator",
+    "suggestionTerms": ["imperator", "high sugar content"]
+  }
+]
