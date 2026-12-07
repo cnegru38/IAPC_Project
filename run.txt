@@ -34,6 +34,89 @@ curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/i
 then, to see how the pdf was split into chunks:
 curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
 
+<<<<<<< Updated upstream
+=======
+2. INGEST-DYNAMIC
+to ingest an HTML page (here the wikipedia page for "tomato" is used as an example):
+curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
+  -d '{"url":"https://en.wikipedia.org/wiki/Tomato"}'
+
+to ingest a remote PDF (here Purdue's "Home Gardener's Guide" is used as an example):
+curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
+  -d '{"url":"https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf"}'
+
+to ingest a markdown README directly from a github repository (here the README from hortusfox is used as an example):
+curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
+  -d '{"url":"https://raw.githubusercontent.com/danielbrendel/hortusfox-web/main/README.md"}'
+
+GET endpoints:
+to see how each file was split into chunks:
+curl -H "X-Api-Key: (the api key from .env)" "http://localhost:8080/api/dynamic/chunks?url=https://en.wikipedia.org/wiki/Tomato"
+(adjust each URL accordingly!)
+
+search endpoint:
+- latest version only (the default)
+curl -H "X-Api-Key: (the api key from .env)" \
+  "http://localhost:8080/api/dynamic/search?q=where+were+tomatoes+first+domesticated&topK=3"
+
+- specific older version
+curl -H "X-Api-Key: (the api key from .env)" \
+  "http://localhost:8080/api/dynamic/search?q=where+were+tomatoes+first+domesticated&topK=3&version=1"
+
+3. RETRIEVAL-PRE
+Before testing the retrieval-pre service, make sure that:
+- Docker Desktop is running.
+- PostgreSQL and pgvector are running.
+- Ollama is running and the nomic-embed-text model is available.
+- At least one PDF has been successfully ingested into the vector store.
+- The retrieval-pre service is running.
+The retrieval-pre service can be accessed directly on port 8082 when running locally.
+
+-- STORY 3, TASK 1: SAFE METADATA FILTERING --
+There are two available endpoints:
+- GET /api/retrieval-pre/filter/validate (validates metadata filters without accessing the vector database)
+- GET /api/retrieval-pre/search (erforms semantic similarity search using the validated metadata filters)
+
+To test the normal retrieval flow without a metadata filter, run the following command in Git Bash:
+curl -i "http://localhost:8082/api/retrieval-pre/search?query=tomatoes"
+
+Expected result:
+- HTTP 200 OK
+- filtered: false
+- retrievedCount: number of retrieved chunks
+- candidates: list of retrieved chunks with their text, metadata and similarity scores
+
+-- TESTING METADATA FILTERS WITH POSTMAN --
+1. Open Postman.
+2. Import the following collection:
+retrieval-pre/docs/Story3Task1Postman.json
+3. Open the collection variables and set baseUrl to:
+http://localhost:8082
+4. Select a request and click Send.
+The collection contains 15 requests:
+Filter validation:
+- 01 No filter (normal flow)
+- 02 Valid source filter
+- 03 Valid page numeric filter
+- 04 AND
+- 05 OR
+- 06 Nested AND/OR
+- 07 Bad field
+- 08 Bad operator
+- 09 Wrong page type
+Actual vector store retrieval:
+- 10 Search no filter
+- 11 Search source
+- 12 Search AND
+- 13 Search OR
+- 14 Search invalid
+- 15 Search no matches
+Valid requests should return HTTP 200 OK.
+Invalid filters should return HTTP 400 Bad Request, together with an error message listing the allowed metadata fields and operators.
+The search requests also contain automated Postman assertions that verify the returned results.
+Note: HTTP 400 is the expected result for intentionally invalid filters.
+
+>>>>>>> Stashed changes
 check these to make sure everything works as intended:
 a. eureka server is connected to the api gateway
 http://localhost:8761/ - should list "API_GATEWAY" and "INGEST_STATIC" as instances currently registered with eureka
