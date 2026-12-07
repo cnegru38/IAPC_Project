@@ -20,6 +20,9 @@
 * 05.12.2026 - Cosmin - STORY 2: tasks 1 and 2 finalized
 * 06.12.2026 - Ingrid - Completed STORY 3, TASK 1
 * 06.12.2026 - Ingrid - Wired Docker component for retrieval-pre to eureka server
+* 07.12.2026 - Ingrid - STORY 3, TASK 1: verified metadata filter validation and actual vector store retrieval using Git Bash and Postman, including AND/OR expressions, invalid filter rejection and the standard retrieval flow without filters.
+* 07.12.2026 - Ingrid - STORY 3: successfully executed all 42 automated tests in the retrieval-pre module, with zero failures, errors or skipped tests.
+* 07.12.2026 - Ingrid - STORY 3, TASK 1: documented metadata filtering, supported fields and operators, security limits, endpoints and testing instructions in README.md and run.txt.
 
 ## INGEST-STATIC - CONFIGURATIONS:
 Chunk size: 400
