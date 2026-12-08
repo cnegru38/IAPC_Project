@@ -122,7 +122,7 @@ Note: HTTP 400 is the expected result for intentionally invalid filters.
 -- STORY 3, TASK 2: QUERY NORMALIZATION --
 Make sure that the retrieval-pre service, PostgreSQL, pgvector and Ollama are running.
 To test query normalization in Git Bash:
-curl -i "http://localhost:8082/api/retrieval-pre/search?query=Would%20you%20please%20explain%20tomatoes%3F%3F%3F"
+curl -i "http://localhost:8080/api/retrieval-pre/search?query=Would%20you%20please%20explain%20tomatoes%3F%3F%3F"
 Expected result:
 - HTTP 200 OK
 - query: Would you please explain tomatoes???
@@ -132,7 +132,7 @@ Expected result:
 -- TESTING QUERY NORMALIZATION WITH POSTMAN --
 Use the GET endpoint:
 `{{baseUrl}}/api/retrieval-pre/search`
-Set baseUrl to http://localhost:8082 when accessing the service directly.
+Set baseUrl to http://localhost:8080 when accessing the service directly.
 Add the query parameter and test the following cases:
 1. Polite prefix removal
 {{baseUrl}}/api/retrieval-pre/search?query=Would%20you%20please%20explain%20tomatoes%3F
