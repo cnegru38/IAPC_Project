@@ -17,28 +17,35 @@
 ollama pull llama3.2
 ollama pull nomic-embed-text
 
-2. If you have access to the ".env" file, add it *unchanged* to these three locations:
-   a) in root, next to docker-compose.yml, .gitignore, etc.
-   b) in ingest-static/src/main/resources, next to application.yaml
-   c) in ingest-dynamic/src/main/resources, next to application.yaml
+2. If you have access to the ".env" file, add it *unchanged* to these three locations:<br>
+   a. in root, next to docker-compose.yml, .gitignore, etc.<br>
+   b. in ingest-static/src/main/resources, next to application.yaml<br>
+   c. in ingest-dynamic/src/main/resources, next to application.yaml
 
 NOTE: the file has not been commited as per project rule "No secrets in the repository, and configuration is documented."
 
-3. Create database and Docker components:
-In Git Bash, run the following command:
+3. Create database and Docker components:<br>
+In Git Bash, run the following command:<br>
+```
 docker compose up -d --build
+```
 
-Wait about 2-3 minutes for everything to be created, then run
+Wait about 2-3 minutes for everything to be created, then run:
+```
 docker compose ps
+```
 
 and everything should say "Healthy"
 
 4. Check for yourself
-With Docker Engine running, open http://localhost:8761/ - under "Instances currently registered with Eureka", all four services + the API Gateway should appear with status "UP"
+With Docker Engine running, open http://localhost:8761/ - under "Instances currently registered with Eureka", all four services + the API Gateway should appear with status "UP"<br>
 If they don't all appear instantly, wait 1-2 minutes.
 
 To health check the API Gateway, run this command in Git Bash:
+```
 curl http://localhost:8080/actuator/health
+```
+
 You should get {"groups":["liveness","readiness"],"status":"UP"}
 
 ## PORT TABLE:
@@ -78,47 +85,53 @@ You should get {"groups":["liveness","readiness"],"status":"UP"}
 * 08.12.2026 - Cosmin - finalized documentation
 
 ## INGEST-STATIC - CONFIGURATIONS:
-Port: 8081
-Chunk size: 400
-Overlap: 1
-Embedding model: ollama nomic-embed-text
+- Port: 8081
+- Chunk size: 400
+- Overlap: 1
+- Embedding model: ollama nomic-embed-text
 
 ## INGEST-STATIC - PIPELINE:
-PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - I found better results with the former)
-→ TextCleaner (bullets, hyphenation, split URLs)
-→ Chunker (sentence-aware, overlap) → ChunkDocumentFactory (mapping chunks to metadata)
+PDF file → PdfExtractor (uses PDFBox instead of Spring AI's document reader - I found better results with the former)<br>
+→ TextCleaner (bullets, hyphenation, split URLs)<br>
+→ Chunker (sentence-aware, overlap) → ChunkDocumentFactory (mapping chunks to metadata)<br>
 → VectorStore Spring AI bean (adding mapped chunks to vector_store) → DocumentRegistry
 
 ## INGEST-STATIC - ENDPOINTS (require API key):
-`POST /api/ingest` → ingests every PDF in the files folder: new files are added, changed files replace their previous version, and unchanged files are skipped
-`POST /api/ingest/{fileName}` → ingests one PDF 
-`GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested
+`POST /api/ingest` → ingests every PDF in the files folder: new files are added, changed files replace their previous version, and unchanged files are skipped <br>
+`POST /api/ingest/{fileName}` → ingests one PDF <br>
+`GET /api/ingest/{fileName}` → returns the stored chunks (`chunk_index`, `page`, `content`) or 404 if not ingested <br>
 Errors: 401 missing/wrong key, 404 unknown file, 409 file name conflicts with the registered source of that `doc_id`
 
 ## INGEST-STATIC - STATUSES:
-`INGESTED` -> new file: chunks embedded and stored
-`UPDATED` -> already processed file with changes; old chunks replaced atomically
-`SKIPPED_UNCHANGED` -> already processed file with no changes; skipped
+`INGESTED` -> new file: chunks embedded and stored <br>
+`UPDATED` -> already processed file with changes; old chunks replaced atomically <br>
+`SKIPPED_UNCHANGED` -> already processed file with no changes; skipped <br>
 `FAILED` -> only in the bulk response: this file threw an exception; its previous version (if any) is kept
 
 ## INGEST-STATIC - CHUNK METADATA:
-`doc_id` = file name without extension (pdf1.pdf turns to pdf1)
-`version` = document version
-`source` = original PDF filename
-`page` = page where the chunk's first sentence starts
-`chunk_index` = chunk's position in the document
+`doc_id` = file name without extension (pdf1.pdf turns to pdf1) <br>
+`version` = document version <br>
+`source` = original PDF filename <br>
+`page` = page where the chunk's first sentence starts <br>
+`chunk_index` = chunk's position in the document <br>
 `checksum` = SHA-256 of the PDF file
 
 ## INGEST-STATIC - HOW TO RUN:
-To ingest a PDF:
-1. Make sure you have a PDF file in "ingest-static/src/main/resources/edupulse/files"
+To ingest a PDF: <br>
+1. Make sure you have a PDF file in "ingest-static/src/main/resources/edupulse/files" 
 2. Run these commands from the project root, replacing the API key with the one from .env:
+```
    curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
-   or:
-   curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest ← ingests all non-ingested PDFs from the folder
+```
+   or to ingest all non-ingested PDFs from the folder at once:
+```
+   curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest
+```
 
 Then, to see how the PDF was split into chunks:
+```
 curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
+```
 
 ## INGEST-STATIC - TESTING:
 * 27 total tests
@@ -131,20 +144,20 @@ curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{y
 - PDFs that are scanned images (no text layer) are not supported.
 
 ## INGEST-DYNAMIC - CONFIGURATIONS:
-Port: 8083
-Chunk size: 400 (same as ingest-static)
-Overlap: 1 (same as ingest-static)
-Embedding model: ollama nomic-embed-text
-Fetch limits: 10 MB, 15 second timeout, 5 redirects
+- Port: 8083
+- Chunk size: 400 (same as ingest-static)
+- Overlap: 1 (same as ingest-static)
+- Embedding model: ollama nomic-embed-text
+- Fetch limits: 10 MB, 15 second timeout, 5 redirects
 
 ## INGEST-DYNAMIC - PIPELINE:
-URL → UrlFetcher → HtmlTextExtractor (Jsoup) / PdfExtractor / MarkdownTextExtractor (by content type)
+URL → UrlFetcher → HtmlTextExtractor (Jsoup) / PdfExtractor / MarkdownTextExtractor (by content type) <br>
 → TextCleaner → Chunker → ChunkDocumentFactory → VectorStore → DocumentRegistry
 
 ## INGEST-DYNAMIC - ENDPOINTS (require API key):
-`POST /api/dynamic with {"url": …}` -> sends one URL through the ingestion pipeline
-`POST /api/dynamic/batch with {"urls": […]}` -> sends multiple URLs through the ingestion pipeline (max 20)
-`GET /api/dynamic/search?q=&topK=&version=` -> search for a specific phrase in a specific version of a chunk (default is latest version)
+`POST /api/dynamic with {"url": …}` -> sends one URL through the ingestion pipeline <br> 
+`POST /api/dynamic/batch with {"urls": […]}` -> sends multiple URLs through the ingestion pipeline (max 20) <br>
+`GET /api/dynamic/search?q=&topK=&version=` -> search for a specific phrase in a specific version of a chunk (default is latest version) <br>
 `GET /api/dynamic/chunks?url=&version=` -> returns stored chunks for a specific version of the ingested URL (default is latest version)
 
 ## INGEST-DYNAMIC - ERRORS:
@@ -158,53 +171,64 @@ URL → UrlFetcher → HtmlTextExtractor (Jsoup) / PdfExtractor / MarkdownTextEx
 | 422 | No text |
 
 ## INGEST-DYNAMIC - STATUSES:
-`INGESTED` -> new URL: chunks embedded and stored
-`UPDATED` -> already processed URL with changes; old chunks replaced atomically
-`SKIPPED_UNCHANGED` -> already processed URL with no changes; skipped
+`INGESTED` -> new URL: chunks embedded and stored <br>
+`UPDATED` -> already processed URL with changes; old chunks replaced atomically <br>
+`SKIPPED_UNCHANGED` -> already processed URL with no changes; skipped <br>
 `FAILED` -> only in batch ingestion: this URL threw an exception; its previous version (if any) is kept
 
 ## INGEST-DYNAMIC - CHUNK METADATA:
-`doc_id` = slug + 8 hash characters
-`version` = ingested file version (increments upon modification)
-`source` = the URL
-`page` = here always 1
-`chunk_index` = chunk position
+`doc_id` = slug + 8 hash characters <br>
+`version` = ingested file version (increments upon modification) <br>
+`source` = the URL <br>
+`page` = here always 1 <br>
+`chunk_index` = chunk position <br>
 `checksum` = SHA-256 of the file
 
 ## INGEST-DYNAMIC - VERSIONING:
 Every change in a file's content makes a new version. Old chunks stay with `is_latest=false`, and an unchanged page is skipped.
 
 ## INGEST-DYNAMIC - REFERENCE SOURCES:
-HTML website - https://en.wikipedia.org/wiki/Tomato
-PDF - https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf
+HTML website - https://en.wikipedia.org/wiki/Tomato <br>
+PDF - https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf <br>
 GitHub repo - https://github.com/danielbrendel/hortusfox-web (just README.md)
 
 ## INGEST-DYNAMIC - HOW TO RUN:
 To ingest an HTML page (here the Wikipedia page for "tomato" is used as an example):
+```
 curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
 -d '{"url":"https://en.wikipedia.org/wiki/Tomato"}'
+```
 
 To ingest a remote PDF (here Purdue's "Home Gardener's Guide" is used as an example):
+```
 curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
 -d '{"url":"https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf"}'
+```
 
 To ingest a Markdown README directly from a GitHub repository (here the README from hortusfox is used as an example):
+```
 curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
 -d '{"url":"https://raw.githubusercontent.com/danielbrendel/hortusfox-web/main/README.md"}'
+```
 
 GET endpoints:
 to see how each file was split into chunks:
+```
 curl -H "X-Api-Key: (the api key from .env)" "http://localhost:8080/api/dynamic/chunks?url=https://en.wikipedia.org/wiki/Tomato"
+```
 (adjust each URL accordingly!)
 
 Search endpoint:
 - latest version only (the default)
+  ```
   curl -H "X-Api-Key: (the api key from .env)" \
   "http://localhost:8080/api/dynamic/search?q=where+were+tomatoes+first+domesticated&topK=3"
-
+   ```
 - specific older version
+```
   curl -H "X-Api-Key: (the api key from .env)" \
   "http://localhost:8080/api/dynamic/search?q=where+were+tomatoes+first+domesticated&topK=3&version=1"
+```
 
 ## INGEST-DYNAMIC - TESTING:
 * 40 total tests, none of which modify the actual database in any way
@@ -216,12 +240,12 @@ Search endpoint:
 
 ## RETRIEVAL-PRE - CONFIGURATIONS:
 
-Port: 8082  
-Embedding model: Ollama nomic-embed-text  
-Embedding dimensions: 768  
-Top-N: 20  
-Similarity threshold: 0.0  
-Vector database: PostgreSQL/pgvector
+- Port: 8082  
+- Embedding model: Ollama nomic-embed-text  
+- Embedding dimensions: 768  
+- Top-N: 20  
+- Similarity threshold: 0.0  
+- Vector database: PostgreSQL/pgvector
 
 ## RETRIEVAL-PRE - STORY 3, TASK 1: SAFE METADATA FILTERING
 
@@ -275,16 +299,16 @@ The search response includes the original query, normalized query, filtering sta
 
 ## RETRIEVAL-POST - CONFIGURATIONS:
 
-Port: 8084  
-Cross-encoder port: 8001  
-Top-N: 20  
-Top-K: 5  
-Reranker timeout: 5000 ms  
-Neighbor window: 1  
-Global token budget: 2000
+- Port: 8084  
+- Cross-encoder port: 8001  
+- Top-N: 20  
+- Top-K: 5  
+- Reranker timeout: 5000 ms  
+- Neighbor window: 1  
+- Global token budget: 2000
 
-Cross-encoder model: cross-encoder/ms-marco-MiniLM-L6-v2  
-Model revision: f130f2b05c9b70e021b4833afe43c6993e2c7563  
+Cross-encoder model: cross-encoder/ms-marco-MiniLM-L6-v2  <br>
+Model revision: f130f2b05c9b70e021b4833afe43c6993e2c7563  <br>
 Context tokenizer: Xenova/llama3-tokenizer
 
 The cross-encoder runs in a separate Python/FastAPI Docker container. Model files are stored in the reranker-cache Docker volume.
