@@ -11,6 +11,47 @@
 * Python 3 (required only for local reranker evaluation)
 * Internet connection for the initial cross-encoder model and tokenizer download
 
+## RUNNING INSTRUCTIONS:
+1. Open the "IAPC_Project" folder in Git Bash and pull the correct Ollama model:
+
+ollama pull llama3.2
+ollama pull nomic-embed-text
+
+2. If you have access to the ".env" file, add it *unchanged* to these three locations:
+   a) in root, next to docker-compose.yml, .gitignore, etc.
+   b) in ingest-static/src/main/resources, next to application.yaml
+   c) in ingest-dynamic/src/main/resources, next to application.yaml
+
+NOTE: the file has not been commited as per project rule "No secrets in the repository, and configuration is documented."
+
+3. Create database and Docker components:
+In Git Bash, run the following command:
+docker compose up -d --build
+
+Wait about 2-3 minutes for everything to be created, then run
+docker compose ps
+
+and everything should say "Healthy"
+
+4. Check for yourself
+With Docker Engine running, open http://localhost:8761/ - under "Instances currently registered with Eureka", all four services + the API Gateway should appear with status "UP"
+If they don't all appear instantly, wait 1-2 minutes.
+
+To health check the API Gateway, run this command in Git Bash:
+curl http://localhost:8080/actuator/health
+You should get {"groups":["liveness","readiness"],"status":"UP"}
+
+## PORT TABLE:
+| Service    | Port |
+| -------- | ------- |
+| API Gateway  | 8080    |
+| Eureka server | 8761     |
+| ingest-static    | 8081    |
+| ingest-dynamic    | 8083    |
+| retrieval-pre    | 8082    |
+| retrieval-post    | 8084    |
+| cross-encoder (retrieval-post) | 8001 |
+
 ## MILESTONES:
 * 20.11.2026 - Cosmin - configured base architecture (api gateway, eureka server)
 * 21.11.2026 - Cosmin - finalized base project architecture (ingest-static, ingest-dynamic, retrieval-post, retrieval-pre)
@@ -22,6 +63,7 @@
 * 05.12.2026 - Cosmin - STORY 2: tasks 1 and 2 finalized
 * 06.12.2026 - Ingrid - Completed STORY 3, TASK 1
 * 06.12.2026 - Ingrid - Wired Docker component for retrieval-pre to eureka server
+* 06.12.2026 - Cosmin - added docker container to ingest-dynamic
 * 07.12.2026 - Ingrid - STORY 3, TASK 1: verified metadata filter validation and actual vector store retrieval using Git Bash and Postman, including AND/OR expressions, invalid filter rejection and the standard retrieval flow without filters.
 * 07.12.2026 - Ingrid - STORY 3: successfully executed all 42 automated tests in the retrieval-pre module, with zero failures, errors or skipped tests.
 * 07.12.2026 - Ingrid - STORY 3, TASK 1: documented metadata filtering, supported fields and operators, security limits, endpoints and testing instructions in README.md and run.txt.
@@ -33,8 +75,10 @@
 * 07.12.2026 - Ingrid - STORY 4: added Postman collections and successfully passed all 26 automated Java tests.
 * 07.12.2026 - Ingrid - STORY 4, TASK 1: verified real cross-encoder inference and reranking from 20 to 5 candidates.
 * 07.12.2026 - Ingrid - updated README.md and run.txt with Story 3 and Story 4 documentation.
+* 08.12.2026 - Cosmin - finalized documentation
 
 ## INGEST-STATIC - CONFIGURATIONS:
+Port: 8081
 Chunk size: 400
 Overlap: 1
 Embedding model: ollama nomic-embed-text
@@ -59,23 +103,116 @@ Errors: 401 missing/wrong key, 404 unknown file, 409 file name conflicts with th
 
 ## INGEST-STATIC - CHUNK METADATA:
 `doc_id` = file name without extension (pdf1.pdf turns to pdf1)
-`version` = document version (currently 1 for everything)
+`version` = document version
 `source` = original PDF filename
 `page` = page where the chunk's first sentence starts
 `chunk_index` = chunk's position in the document
 `checksum` = SHA-256 of the PDF file
+
+## INGEST-STATIC - HOW TO RUN:
+To ingest a PDF:
+1. Make sure you have a PDF file in "ingest-static/src/main/resources/edupulse/files"
+2. Run these commands from the project root, replacing the API key with the one from .env:
+   curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
+   or:
+   curl -X POST -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest ← ingests all non-ingested PDFs from the folder
+
+Then, to see how the PDF was split into chunks:
+curl -H "X-Api-Key: (the api key from .env)" http://localhost:8080/api/ingest/{your_pdf}.pdf
+
+## INGEST-STATIC - TESTING:
+* 27 total tests
+* The test in EdupulseApplicationTests only works with Docker Engine running (context loads)
+* No tests alter the actual database in any way
 
 ## INGEST-STATIC - KNOWN LIMITATIONS:
 - original line wraps inside a sentence are kept, so some chunks look choppy
 - table rows are kept in one chunk, but the cell separators are lost (plain-text extraction)
 - PDFs that are scanned images (no text layer) are not supported.
 
+## INGEST-DYNAMIC - CONFIGURATIONS:
+Port: 8083
+Chunk size: 400 (same as ingest-static)
+Overlap: 1 (same as ingest-static)
+Embedding model: ollama nomic-embed-text
+Fetch limits: 10 MB, 15 second timeout, 5 redirects
+
+## INGEST-DYNAMIC - PIPELINE:
+URL → UrlFetcher → HtmlTextExtractor (Jsoup) / PdfExtractor / MarkdownTextExtractor (by content type)
+→ TextCleaner → Chunker → ChunkDocumentFactory → VectorStore → DocumentRegistry
+
+## INGEST-DYNAMIC - ENDPOINTS (require API key):
+`POST /api/dynamic with {"url": …}` -> sends one URL through the ingestion pipeline
+`POST /api/dynamic/batch with {"urls": […]}` -> sends multiple URLs through the ingestion pipeline (max 20)
+`GET /api/dynamic/search?q=&topK=&version=` -> search for a specific phrase in a specific version of a chunk (default is latest version)
+`GET /api/dynamic/chunks?url=&version=` -> returns stored chunks for a specific version of the ingested URL (default is latest version)
+
+## INGEST-DYNAMIC - ERRORS:
+
+| Error    | Case / Description |
+| -------- | ------- |
+| 400 | Bad Request (bad/blocked URL) |
+| 401, 404, 409 | doc_id conflict |
+| 413 | Too large |
+| 415 | Unsupported type |
+| 422 | No text |
+
+## INGEST-DYNAMIC - STATUSES:
+`INGESTED` -> new URL: chunks embedded and stored
+`UPDATED` -> already processed URL with changes; old chunks replaced atomically
+`SKIPPED_UNCHANGED` -> already processed URL with no changes; skipped
+`FAILED` -> only in batch ingestion: this URL threw an exception; its previous version (if any) is kept
+
+## INGEST-DYNAMIC - CHUNK METADATA:
+`doc_id` = slug + 8 hash characters
+`version` = ingested file version (increments upon modification)
+`source` = the URL
+`page` = here always 1
+`chunk_index` = chunk position
+`checksum` = SHA-256 of the file
+
+## INGEST-DYNAMIC - VERSIONING:
+Every change in a file's content makes a new version. Old chunks stay with `is_latest=false`, and an unchanged page is skipped.
+
+## INGEST-DYNAMIC - REFERENCE SOURCES:
+HTML website - https://en.wikipedia.org/wiki/Tomato
+PDF - https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf
+GitHub repo - https://github.com/danielbrendel/hortusfox-web (just README.md)
+
+## INGEST-DYNAMIC - HOW TO RUN:
+To ingest an HTML page (here the Wikipedia page for "tomato" is used as an example):
+curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
+-d '{"url":"https://en.wikipedia.org/wiki/Tomato"}'
+
+To ingest a remote PDF (here Purdue's "Home Gardener's Guide" is used as an example):
+curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
+-d '{"url":"https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf"}'
+
+To ingest a Markdown README directly from a GitHub repository (here the README from hortusfox is used as an example):
+curl -X POST http://localhost:8080/api/dynamic -H "X-Api-Key: (the api key from .env)" -H "Content-Type: application/json" \
+-d '{"url":"https://raw.githubusercontent.com/danielbrendel/hortusfox-web/main/README.md"}'
+
+GET endpoints:
+to see how each file was split into chunks:
+curl -H "X-Api-Key: (the api key from .env)" "http://localhost:8080/api/dynamic/chunks?url=https://en.wikipedia.org/wiki/Tomato"
+(adjust each URL accordingly!)
+
+Search endpoint:
+- latest version only (the default)
+  curl -H "X-Api-Key: (the api key from .env)" \
+  "http://localhost:8080/api/dynamic/search?q=where+were+tomatoes+first+domesticated&topK=3"
+
+- specific older version
+  curl -H "X-Api-Key: (the api key from .env)" \
+  "http://localhost:8080/api/dynamic/search?q=where+were+tomatoes+first+domesticated&topK=3&version=1"
+
+## INGEST-DYNAMIC - TESTING:
+* 40 total tests, none of which modify the actual database in any way
+
 ## INGEST-DYNAMIC - KNOWN LIMITATIONS:
 - doc_id uses an 8-character URL hash; a collision is detected and rejected (409), not merged
-
-## OTHER KNOWN LIMITATIONS:
-- no registration authentication, Eureka and the internal network are trusted
-- one shared key covers all endpoints; there is no separate read-only credential
+- pages built by JavaScript return no text; only server-rendered HTML works
+- no total time limit on reading a response body
 
 ## RETRIEVAL-PRE - CONFIGURATIONS:
 
@@ -223,6 +360,6 @@ Evaluation results are saved in evaluation-report.json.
 - The token budget applies to context text, not the complete LLM prompt.
 - Golden set evaluation requires manually verified relevance labels.
 
-## TODO:
-* Move running instructions from run.txt to the README
-* Update README with info about ingest-dynamic (chunk metadata, statuses, endpoints)
+## OTHER KNOWN LIMITATIONS - GENERAL:
+- no registration authentication, Eureka and the internal network are trusted
+- one shared key covers all endpoints; there is no separate read-only credential

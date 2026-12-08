@@ -1,3 +1,0 @@
-website - https://en.wikipedia.org/wiki/Tomato
-pdf - https://www.extension.purdue.edu/extmedia/ho/ho-32-w.pdf
-github repo - https://github.com/danielbrendel/hortusfox-web (README.md)
